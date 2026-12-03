@@ -1,9 +1,11 @@
 import express from 'express';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
 import connectDB from './config/db.js';
 import { getRootStatus } from './controllers/healthController.js';
 import healthRoutes from './routes/healthRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorMiddleware.js';
 
 // Load environment variables from .env
@@ -22,10 +24,12 @@ app.use(
 );
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
 
 // API routes
 app.get('/', getRootStatus);
 app.use('/api', healthRoutes);
+app.use('/api/auth', authRoutes);
 
 // Error handling middleware
 app.use(notFoundHandler);

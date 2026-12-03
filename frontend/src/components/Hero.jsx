@@ -1,10 +1,11 @@
+import { Link } from 'react-router-dom';
 import BackendStatusCard from './BackendStatusCard';
 
 /**
- * Landing page Hero section with SeedLink introduction, role entry UI buttons,
+ * Landing page Hero section with SeedLink introduction, role entry links,
  * and live backend connectivity card.
  */
-function Hero({ healthState, onRetryHealth, onRoleAction }) {
+function Hero({ healthState, onRetryHealth }) {
   return (
     <section
       id="home"
@@ -16,7 +17,7 @@ function Hero({ healthState, onRetryHealth, onRoleAction }) {
           <div className="lg:col-span-7">
             <span className="inline-flex items-center gap-2 rounded-full border border-green-200 bg-green-50 px-3.5 py-1 text-xs font-semibold text-green-800">
               <span className="h-2 w-2 rounded-full bg-green-600" />
-              Phase 1 &bull; Verified Agricultural Marketplace Foundation
+              Phase 2 &bull; Verified Agricultural Marketplace Authentication
             </span>
 
             <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
@@ -30,12 +31,11 @@ function Hero({ healthState, onRetryHealth, onRoleAction }) {
               delivery from farm supplier to field.
             </p>
 
-            {/* UI-only Farmer & Supplier entry buttons */}
+            {/* Farmer & Supplier entry buttons */}
             <div className="mt-8 flex flex-col gap-3.5 sm:flex-row sm:items-center">
-              <button
-                type="button"
-                onClick={() => onRoleAction('Farmer')}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-700 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-800 cursor-pointer"
+              <Link
+                to="/register/farmer"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-700 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-800"
               >
                 Enter as Farmer
                 <svg
@@ -51,15 +51,14 @@ function Hero({ healthState, onRetryHealth, onRoleAction }) {
                     d="M13 7l5 5m0 0l-5 5m5-5H6"
                   />
                 </svg>
-              </button>
+              </Link>
 
-              <button
-                type="button"
-                onClick={() => onRoleAction('Supplier')}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-green-700 bg-white px-6 py-3.5 text-sm font-semibold text-green-700 transition hover:bg-green-50 cursor-pointer"
+              <Link
+                to="/register/supplier"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-green-700 bg-white px-6 py-3.5 text-sm font-semibold text-green-700 transition hover:bg-green-50"
               >
                 Join as Verified Supplier
-              </button>
+              </Link>
             </div>
 
             {/* Key trust highlights */}

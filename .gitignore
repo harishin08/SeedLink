@@ -18,6 +18,9 @@ build/
 frontend/dist/
 frontend/build/
 
+# Uploaded files
+backend/uploads/
+
 # Logs
 logs/
 *.log
