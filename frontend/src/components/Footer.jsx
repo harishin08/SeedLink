@@ -1,8 +1,7 @@
-import { Link } from 'react-router-dom';
 import SeedLinkLogo from './SeedLinkLogo';
 
 /**
- * Footer component with SeedLink branding, portal links, and contact placeholders.
+ * Footer component with SeedLink branding, navigation links, and contact placeholders.
  */
 function Footer() {
   return (
@@ -23,7 +22,7 @@ function Footer() {
           {/* Quick links */}
           <div>
             <h3 className="text-sm font-semibold uppercase tracking-wider text-white">
-              Quick Links &amp; Portals
+              Quick Links
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
               <li>
@@ -44,30 +43,6 @@ function Footer() {
                   About SeedLink
                 </a>
               </li>
-              <li>
-                <Link
-                  to="/login/farmer"
-                  className="hover:text-green-400 transition-colors"
-                >
-                  Farmer Portal
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/login/supplier"
-                  className="hover:text-green-400 transition-colors"
-                >
-                  Supplier Portal
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/login/admin"
-                  className="hover:text-green-400 transition-colors"
-                >
-                  Admin Login
-                </Link>
-              </li>
             </ul>
           </div>
 
@@ -87,7 +62,8 @@ function Footer() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-slate-800 pt-6 text-xs text-slate-500 sm:flex-row">
           <p>
-            &copy; {new Date().getFullYear()} SeedLink Final-Year Project.
+            &copy; {new Date().getFullYear()} SeedLink Final-Year Project. Phase 1
+            Foundation.
           </p>
           <p>Built with React, Tailwind CSS, Express.js &amp; MongoDB Atlas</p>
         </div>
