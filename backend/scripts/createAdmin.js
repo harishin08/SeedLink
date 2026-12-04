@@ -9,7 +9,7 @@ import {
   sanitizeString,
 } from '../utils/validationUtils.js';
 
-dotenv.config();
+dotenv.config({ path: new URL('../.env', import.meta.url) });
 
 /**
  * Securely creates the initial SeedLink administrator account using environment variables.

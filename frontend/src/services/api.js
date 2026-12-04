@@ -105,3 +105,49 @@ export async function updateSupplierApprovalStatus(supplierId, payload) {
     body: JSON.stringify(payload),
   });
 }
+
+function buildQueryString(params = {}) {
+  const searchParams = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      searchParams.set(key, String(value));
+    }
+  });
+  const qs = searchParams.toString();
+  return qs ? `?${qs}` : '';
+}
+
+export async function getProducts(params = {}) {
+  return apiRequest(`/products${buildQueryString(params)}`, { method: 'GET' });
+}
+
+export async function getFeaturedProducts() {
+  return apiRequest('/products/featured', { method: 'GET' });
+}
+
+export async function getProductCategories() {
+  return apiRequest('/products/categories', { method: 'GET' });
+}
+
+export async function searchProducts(params = {}) {
+  return apiRequest(`/products/search${buildQueryString(params)}`, {
+    method: 'GET',
+  });
+}
+
+export async function getProductSuggestions(q) {
+  return apiRequest(
+    `/products/search${buildQueryString({ q, suggestionsOnly: true })}`,
+    { method: 'GET' }
+  );
+}
+
+export async function compareProducts(params = {}) {
+  return apiRequest(`/products/compare${buildQueryString(params)}`, {
+    method: 'GET',
+  });
+}
+
+export async function getProductById(productId) {
+  return apiRequest(`/products/${productId}`, { method: 'GET' });
+}

@@ -6,10 +6,11 @@ import connectDB from './config/db.js';
 import { getRootStatus } from './controllers/healthController.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import productRoutes from './routes/productRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorMiddleware.js';
 
-// Load environment variables from .env
-dotenv.config();
+// Load environment variables from backend/.env regardless of working directory
+dotenv.config({ path: new URL('./.env', import.meta.url) });
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -30,6 +31,7 @@ app.use(cookieParser());
 app.get('/', getRootStatus);
 app.use('/api', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/products', productRoutes);
 
 // Error handling middleware
 app.use(notFoundHandler);

@@ -10,6 +10,10 @@ import AdminLoginPage from './pages/AdminLoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import FarmerDashboardPage from './pages/FarmerDashboardPage';
+import FarmerProductsPage from './pages/FarmerProductsPage';
+import FarmerProductDetailPage from './pages/FarmerProductDetailPage';
+import FarmerComparePage from './pages/FarmerComparePage';
+import FarmerProfilePage from './pages/FarmerProfilePage';
 import SupplierDashboardPage from './pages/SupplierDashboardPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 
@@ -28,7 +32,7 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-          {/* Role-Protected Dashboards */}
+          {/* Farmer Marketplace Protected Routes */}
           <Route
             path="/farmer/dashboard"
             element={
@@ -37,6 +41,56 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/farmer/products"
+            element={
+              <ProtectedRoute allowedRoles={['farmer']}>
+                <FarmerProductsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/products/seeds"
+            element={
+              <ProtectedRoute allowedRoles={['farmer']}>
+                <FarmerProductsPage lockedCategory="Seeds" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/products/fertilizers"
+            element={
+              <ProtectedRoute allowedRoles={['farmer']}>
+                <FarmerProductsPage lockedCategory="Fertilizers" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/products/:id"
+            element={
+              <ProtectedRoute allowedRoles={['farmer']}>
+                <FarmerProductDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/compare"
+            element={
+              <ProtectedRoute allowedRoles={['farmer']}>
+                <FarmerComparePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/profile"
+            element={
+              <ProtectedRoute allowedRoles={['farmer']}>
+                <FarmerProfilePage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Supplier & Admin Protected Dashboards */}
           <Route
             path="/supplier/dashboard"
             element={
