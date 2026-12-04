@@ -13,6 +13,7 @@ const sanitizeProductForRole = (productDoc, role) => {
       : { ...productDoc };
 
   if (role !== 'admin') {
+    delete obj.auditTrail;
     if (obj.approvalInfo) {
       obj.approvalInfo = {
         approvedAt: obj.approvalInfo.approvedAt || null,

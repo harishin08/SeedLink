@@ -158,7 +158,7 @@ function ProductDetails({ product }) {
             </span>
           </div>
 
-          {/* Description */}
+          {/* Description & Usage */}
           <div>
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
               Product Description
@@ -167,6 +167,37 @@ function ProductDetails({ product }) {
               {product.description}
             </p>
           </div>
+
+          {(product.usageInstructions ||
+            product.suitableCrops?.length > 0 ||
+            product.availableLocation) && (
+            <div className="grid gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4 text-xs">
+              {product.suitableCrops?.length > 0 && (
+                <p>
+                  <strong className="text-slate-800">Suitable Crops:</strong>{' '}
+                  <span className="text-slate-600">
+                    {product.suitableCrops.join(', ')}
+                  </span>
+                </p>
+              )}
+              {product.availableLocation && (
+                <p>
+                  <strong className="text-slate-800">Available Location:</strong>{' '}
+                  <span className="text-slate-600">
+                    {product.availableLocation}
+                  </span>
+                </p>
+              )}
+              {product.usageInstructions && (
+                <p>
+                  <strong className="text-slate-800">Usage Instructions:</strong>{' '}
+                  <span className="text-slate-600">
+                    {product.usageInstructions}
+                  </span>
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Dates & Batch Info */}
           <dl className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 text-sm sm:grid-cols-2">

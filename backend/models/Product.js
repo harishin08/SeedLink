@@ -64,6 +64,37 @@ const approvalInfoSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const auditTrailSchema = new mongoose.Schema(
+  {
+    action: {
+      type: String,
+      enum: [
+        'submitted',
+        'updated_minor',
+        'edited_reapproval_required',
+        'approved',
+        'rejected',
+      ],
+      required: true,
+    },
+    actor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    actorRole: {
+      type: String,
+      enum: ['supplier', 'admin'],
+      required: true,
+    },
+    previousStatus: { type: String, default: '' },
+    newStatus: { type: String, default: '' },
+    note: { type: String, trim: true, default: '' },
+    timestamp: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const productSchema = new mongoose.Schema(
   {
     name: {
@@ -114,6 +145,11 @@ const productSchema = new mongoose.Schema(
       min: [0, 'Price cannot be negative'],
       index: true,
     },
+    discountPrice: {
+      type: Number,
+      min: [0, 'Discount price cannot be negative'],
+      default: null,
+    },
     packageSize: {
       type: Number,
       required: [true, 'Package size is required'],
@@ -148,6 +184,22 @@ const productSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    usageInstructions: {
+      type: String,
+      trim: true,
+      maxlength: [2000, 'Usage instructions cannot exceed 2000 characters'],
+      default: '',
+    },
+    suitableCrops: {
+      type: [String],
+      default: [],
+    },
+    availableLocation: {
+      type: String,
+      trim: true,
+      maxlength: [200, 'Available location cannot exceed 200 characters'],
+      default: '',
+    },
     verificationStatus: {
       type: String,
       enum: ['pending', 'approved', 'rejected'],
@@ -176,23 +228,43 @@ const productSchema = new mongoose.Schema(
       type: [reviewSchema],
       default: [],
     },
+    auditTrail: {
+      type: [auditTrailSchema],
+      default: [],
+    },
   },
   {
     timestamps: true,
   }
 );
 
-productSchema.index({ name: 'text', brand: 'text', manufacturer: 'text', subCategory: 'text' });
+productSchema.index({
+  name: 'text',
+  brand: 'text',
+  manufacturer: 'text',
+  subCategory: 'text',
+});
 
 /**
- * Validate that subCategory belongs to the selected top-level category.
+ * Validate category/sub-category pair and discountPrice vs price.
  */
-productSchema.pre('validate', function validateCategoryPair() {
+productSchema.pre('validate', function validateProductRules() {
   const allowedSubCategories = PRODUCT_CATEGORIES[this.category] || [];
   if (this.subCategory && !allowedSubCategories.includes(this.subCategory)) {
     this.invalidate(
       'subCategory',
       `Sub-category '${this.subCategory}' is invalid for category '${this.category}'.`
+    );
+  }
+
+  if (
+    this.discountPrice !== null &&
+    this.discountPrice !== undefined &&
+    this.discountPrice >= this.price
+  ) {
+    this.invalidate(
+      'discountPrice',
+      'Discount price must be lower than the regular price.'
     );
   }
 });

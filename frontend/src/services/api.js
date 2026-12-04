@@ -151,3 +151,67 @@ export async function compareProducts(params = {}) {
 export async function getProductById(productId) {
   return apiRequest(`/products/${productId}`, { method: 'GET' });
 }
+
+// Phase 4: Supplier Product Management APIs
+export async function getSupplierDashboard() {
+  return apiRequest('/supplier/dashboard', { method: 'GET' });
+}
+
+export async function getSupplierProducts(params = {}) {
+  return apiRequest(`/supplier/products${buildQueryString(params)}`, {
+    method: 'GET',
+  });
+}
+
+export async function getSupplierProductById(productId) {
+  return apiRequest(`/supplier/products/${productId}`, { method: 'GET' });
+}
+
+export async function createSupplierProduct(formData) {
+  return apiRequest('/supplier/products', {
+    method: 'POST',
+    body: formData,
+  });
+}
+
+export async function updateSupplierProduct(productId, formData) {
+  return apiRequest(`/supplier/products/${productId}`, {
+    method: 'PUT',
+    body: formData,
+  });
+}
+
+export async function deleteSupplierProduct(productId) {
+  return apiRequest(`/supplier/products/${productId}`, { method: 'DELETE' });
+}
+
+// Phase 4: Admin Product Moderation APIs
+export async function getAdminPendingProducts(params = {}) {
+  return apiRequest(`/admin/products/pending${buildQueryString(params)}`, {
+    method: 'GET',
+  });
+}
+
+export async function getAdminProducts(params = {}) {
+  return apiRequest(`/admin/products${buildQueryString(params)}`, {
+    method: 'GET',
+  });
+}
+
+export async function getAdminProductById(productId) {
+  return apiRequest(`/admin/products/${productId}`, { method: 'GET' });
+}
+
+export async function approveAdminProduct(productId, payload = {}) {
+  return apiRequest(`/admin/products/${productId}/approve`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function rejectAdminProduct(productId, payload) {
+  return apiRequest(`/admin/products/${productId}/reject`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import DashboardLayout from '../components/DashboardLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Notification from '../components/Notification';
@@ -62,17 +63,26 @@ function AdminDashboardPage() {
   return (
     <DashboardLayout roleLabel="Admin Dashboard">
       <div className="space-y-6">
-        <section className="rounded-2xl border border-green-100 bg-white p-6 shadow-xs">
-          <span className="inline-flex rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">
-            Administrator Control Center
-          </span>
-          <h1 className="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">
-            Welcome, {user?.fullName}
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Live platform user counts from MongoDB Atlas and pending supplier
-            verification requests.
-          </p>
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-green-100 bg-white p-6 shadow-xs">
+          <div>
+            <span className="inline-flex rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">
+              Administrator Control Center
+            </span>
+            <h1 className="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">
+              Welcome, {user?.fullName}
+            </h1>
+            <p className="mt-1.5 text-sm text-slate-600">
+              Live platform user counts from MongoDB Atlas and pending supplier
+              verification requests.
+            </p>
+          </div>
+
+          <Link
+            to="/admin/products"
+            className="rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-green-800"
+          >
+            Moderate Products
+          </Link>
         </section>
 
         {notification && (

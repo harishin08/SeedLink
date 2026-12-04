@@ -15,7 +15,12 @@ import FarmerProductDetailPage from './pages/FarmerProductDetailPage';
 import FarmerComparePage from './pages/FarmerComparePage';
 import FarmerProfilePage from './pages/FarmerProfilePage';
 import SupplierDashboardPage from './pages/SupplierDashboardPage';
+import SupplierProductsPage from './pages/SupplierProductsPage';
+import SupplierAddProductPage from './pages/SupplierAddProductPage';
+import SupplierEditProductPage from './pages/SupplierEditProductPage';
+import SupplierProductDetailPage from './pages/SupplierProductDetailPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
+import AdminProductsPage from './pages/AdminProductsPage';
 
 function App() {
   return (
@@ -90,7 +95,7 @@ function App() {
             }
           />
 
-          {/* Supplier & Admin Protected Dashboards */}
+          {/* Supplier Marketplace Management Protected Routes */}
           <Route
             path="/supplier/dashboard"
             element={
@@ -100,10 +105,52 @@ function App() {
             }
           />
           <Route
+            path="/supplier/products"
+            element={
+              <ProtectedRoute allowedRoles={['supplier']}>
+                <SupplierProductsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/supplier/products/add"
+            element={
+              <ProtectedRoute allowedRoles={['supplier']}>
+                <SupplierAddProductPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/supplier/products/:id"
+            element={
+              <ProtectedRoute allowedRoles={['supplier']}>
+                <SupplierProductDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/supplier/products/:id/edit"
+            element={
+              <ProtectedRoute allowedRoles={['supplier']}>
+                <SupplierEditProductPage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Admin Protected Routes */}
+          <Route
             path="/admin/dashboard"
             element={
               <ProtectedRoute allowedRoles={['admin']}>
                 <AdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/products"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminProductsPage />
               </ProtectedRoute>
             }
           />
