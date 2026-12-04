@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import SeedLinkLogo from './SeedLinkLogo';
+import { useAuth } from '../context/AuthContext';
 
 const NAV_LINKS = [
   { label: 'Home', href: '#home' },
@@ -8,15 +10,24 @@ const NAV_LINKS = [
   { label: 'Contact', href: '#contact' },
 ];
 
-/**
- * Responsive navigation bar with SeedLink branding, section links, and role entry triggers.
- */
-function Navbar({ onRoleAction }) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+const ROLE_DASHBOARD_MAP = {
+  farmer: '/farmer/dashboard',
+  supplier: '/supplier/dashboard',
+  admin: '/admin/dashboard',
+};
 
-  const handleRoleClick = (role) => {
-    setMobileMenuOpen(false);
-    onRoleAction(role);
+/**
+ * Responsive navigation bar with SeedLink branding, section links, and role portal links.
+ */
+function Navbar() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user, logout } = useAuth();
+
+  const closeMenu = () => setMobileMenuOpen(false);
+
+  const handleLogout = async () => {
+    closeMenu();
+    await logout();
   };
 
   return (
@@ -45,20 +56,38 @@ function Navbar({ onRoleAction }) {
 
         {/* Desktop entry buttons */}
         <div className="hidden items-center gap-3 md:flex">
-          <button
-            type="button"
-            onClick={() => handleRoleClick('Farmer')}
-            className="rounded-lg border border-green-700 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-50 cursor-pointer"
-          >
-            Farmer Portal
-          </button>
-          <button
-            type="button"
-            onClick={() => handleRoleClick('Supplier')}
-            className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-green-800 cursor-pointer"
-          >
-            Supplier Portal
-          </button>
+          {user ? (
+            <>
+              <Link
+                to={ROLE_DASHBOARD_MAP[user.role] || '/'}
+                className="rounded-lg border border-green-700 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-50"
+              >
+                My Dashboard
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-green-800 cursor-pointer"
+              >
+                Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/login/farmer"
+                className="rounded-lg border border-green-700 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-50"
+              >
+                Farmer Portal
+              </Link>
+              <Link
+                to="/login/supplier"
+                className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-green-800"
+              >
+                Supplier Portal
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Mobile menu button */}
@@ -109,7 +138,7 @@ function Navbar({ onRoleAction }) {
               <li key={link.href}>
                 <a
                   href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
+                  onClick={closeMenu}
                   className="block rounded-lg px-3 py-2 text-base font-medium text-slate-700 hover:bg-green-50 hover:text-green-700"
                 >
                   {link.label}
@@ -118,20 +147,41 @@ function Navbar({ onRoleAction }) {
             ))}
           </ul>
           <div className="mt-4 flex flex-col gap-2.5 border-t border-green-100 pt-4">
-            <button
-              type="button"
-              onClick={() => handleRoleClick('Farmer')}
-              className="w-full rounded-lg border border-green-700 px-4 py-2.5 text-sm font-semibold text-green-700 hover:bg-green-50 cursor-pointer"
-            >
-              Farmer Portal
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRoleClick('Supplier')}
-              className="w-full rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-800 cursor-pointer"
-            >
-              Supplier Portal
-            </button>
+            {user ? (
+              <>
+                <Link
+                  to={ROLE_DASHBOARD_MAP[user.role] || '/'}
+                  onClick={closeMenu}
+                  className="w-full rounded-lg border border-green-700 px-4 py-2.5 text-center text-sm font-semibold text-green-700 hover:bg-green-50"
+                >
+                  My Dashboard
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-800 cursor-pointer"
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login/farmer"
+                  onClick={closeMenu}
+                  className="w-full rounded-lg border border-green-700 px-4 py-2.5 text-center text-sm font-semibold text-green-700 hover:bg-green-50"
+                >
+                  Farmer Portal
+                </Link>
+                <Link
+                  to="/login/supplier"
+                  onClick={closeMenu}
+                  className="w-full rounded-lg bg-green-700 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-green-800"
+                >
+                  Supplier Portal
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}
