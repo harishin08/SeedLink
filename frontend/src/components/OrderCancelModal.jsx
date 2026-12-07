@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 /**
- * Confirmation modal allowing a farmer to cancel a pending order with an optional reason.
+ * Bilingual confirmation modal allowing a farmer to cancel a pending order.
  */
 function OrderCancelModal({ order, loading = false, onClose, onConfirm }) {
   const [reason, setReason] = useState('');
@@ -23,30 +23,30 @@ function OrderCancelModal({ order, loading = false, onClose, onConfirm }) {
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
         <h3
           id="order-cancel-modal-title"
-          className="text-lg font-bold text-slate-900"
+          className="text-lg font-extrabold text-slate-900"
         >
-          Cancel Order {order.orderNumber}
+          ఆర్డర్ రద్దు చేయాలా? • Cancel Order {order.orderNumber}
         </h3>
-        <p className="mt-1.5 text-xs text-slate-600">
-          Only pending orders can be cancelled. Cancelling will release the
-          reserved items back to the supplier&apos;s stock.
+        <p className="mt-1.5 text-xs font-medium text-slate-600">
+          వ్యాపారి ఇంకా అంగీకరించని ఆర్డర్లు మాత్రమే రద్దు చేయగలరు. Only pending
+          orders can be cancelled.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           <div>
             <label
               htmlFor="order-cancel-reason"
-              className="block text-xs font-semibold text-slate-700"
+              className="block text-xs font-bold text-slate-800"
             >
-              Cancellation Reason (optional)
+              కారణం (ఐచ్ఛికం) • Reason (Optional)
             </label>
             <textarea
               id="order-cancel-reason"
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g., Changed planting schedule or ordered wrong quantity."
-              className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-green-600 focus:outline-none"
+              placeholder="ఉదా: పంట ప్రణాళిక మారింది • e.g., Changed planting schedule."
+              className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-green-600 focus:outline-none"
             />
           </div>
 
@@ -55,16 +55,18 @@ function OrderCancelModal({ order, loading = false, onClose, onConfirm }) {
               type="button"
               disabled={loading}
               onClick={onClose}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
-              Keep Order
+              ఉంచండి • Keep Order
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+              className="min-h-[44px] rounded-xl bg-red-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
             >
-              {loading ? 'Cancelling...' : 'Cancel Order'}
+              {loading
+                ? 'రద్దు అవుతోంది...'
+                : 'అవును, రద్దు చేయండి • Cancel Order'}
             </button>
           </div>
         </form>

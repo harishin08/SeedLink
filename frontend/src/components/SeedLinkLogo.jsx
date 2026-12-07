@@ -1,10 +1,14 @@
 /**
  * SeedLink brand logo mark and wordmark component.
  */
-function SeedLinkLogo({ showTagline = false }) {
+function SeedLinkLogo({ showTagline = false, compactOnMobile = false }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-700 text-white shadow-sm ring-1 ring-green-800/10">
+    <div className={`flex items-center ${compactOnMobile ? 'gap-1.5 sm:gap-3' : 'gap-3'}`}>
+      <div
+        className={`flex shrink-0 items-center justify-center rounded-xl bg-green-700 text-white shadow-sm ring-1 ring-green-800/10 ${
+          compactOnMobile ? 'h-8 w-8 sm:h-10 sm:w-10' : 'h-10 w-10'
+        }`}
+      >
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
@@ -13,7 +17,7 @@ function SeedLinkLogo({ showTagline = false }) {
           strokeWidth="2.1"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="h-6 w-6"
+          className="h-5 w-5 sm:h-6 sm:w-6"
           aria-hidden="true"
         >
           <path d="M12 21V11" />
@@ -22,11 +26,19 @@ function SeedLinkLogo({ showTagline = false }) {
         </svg>
       </div>
       <div className="leading-tight">
-        <span className="block text-xl font-bold tracking-tight text-slate-900">
+        <span
+          className={`block font-bold tracking-tight text-slate-900 ${
+            compactOnMobile ? 'text-base sm:text-xl' : 'text-xl'
+          }`}
+        >
           Seed<span className="text-green-700">Link</span>
         </span>
         {showTagline && (
-          <span className="block text-[11px] font-medium text-green-700">
+          <span
+            className={`text-[11px] font-medium text-green-700 ${
+              compactOnMobile ? 'hidden sm:block' : 'block'
+            }`}
+          >
             Verified Agri-Inputs
           </span>
         )}

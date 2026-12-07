@@ -1,11 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import SeedLinkLogo from './SeedLinkLogo';
+import { FARMER_VISUALS } from '../utils/farmerVisuals';
 import SearchBar from './SearchBar';
+import SeedLinkLogo from './SeedLinkLogo';
 
 /**
- * Top navigation bar for Farmer Marketplace pages with search, cart badge, farmer info, and logout.
+ * High-contrast, photographic bilingual top navigation bar for Farmers.
  */
 function FarmerNavbar({ onOpenSidebar, searchQuery = '', onSearch }) {
   const { user, logout } = useAuth();
@@ -18,32 +19,28 @@ function FarmerNavbar({ onOpenSidebar, searchQuery = '', onSearch }) {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-green-100 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-40 border-b-2 border-green-100 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-1.5 px-2.5 py-2.5 sm:gap-3 sm:px-6 sm:py-3 lg:px-8">
+        <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2.5">
           <button
             type="button"
             onClick={onOpenSidebar}
-            aria-label="Open farmer navigation"
-            className="inline-flex items-center justify-center rounded-lg p-2 text-slate-600 hover:bg-green-50 hover:text-green-700 lg:hidden cursor-pointer"
+            aria-label="Open farmer navigation menu"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl border-2 border-green-700 bg-green-50 px-1.5 py-1 text-[11px] font-extrabold text-green-950 hover:bg-green-100 sm:gap-1.5 sm:px-2 sm:text-xs lg:hidden cursor-pointer"
           >
-            <svg
-              className="h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M4 6h16M4 12h16M4 18h16"
-              />
-            </svg>
+            <img
+              src={FARMER_VISUALS.buyProducts.src}
+              alt={FARMER_VISUALS.buyProducts.alt}
+              className="h-6 w-7 shrink-0 rounded-lg object-cover sm:h-7 sm:w-8"
+            />
+            <span className="leading-tight text-left whitespace-nowrap">
+              మెనూ
+              <span className="block text-[9px] font-semibold text-green-800">Menu</span>
+            </span>
           </button>
 
-          <Link to="/farmer/dashboard" className="focus:outline-none">
-            <SeedLinkLogo showTagline />
+          <Link to="/farmer/dashboard" className="shrink-0 focus:outline-none">
+            <SeedLinkLogo showTagline compactOnMobile />
           </Link>
         </div>
 
@@ -52,39 +49,64 @@ function FarmerNavbar({ onOpenSidebar, searchQuery = '', onSearch }) {
             compact
             initialValue={searchQuery}
             onSearch={onSearch}
+            placeholder="విత్తనాలు, ఎరువులు వెతకండి • Search seeds, fertilizers..."
           />
         </div>
 
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           {user?.role === 'farmer' && (
             <>
               <Link
-                to="/farmer/orders"
-                className="hidden rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-green-50 hover:text-green-800 md:inline-flex"
+                to="/farmer/help"
+                className="hidden min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-green-50 sm:inline-flex"
               >
-                My Orders
+                <img
+                  src={FARMER_VISUALS.helpSupport.src}
+                  alt={FARMER_VISUALS.helpSupport.alt}
+                  className="h-7 w-10 rounded-lg object-cover"
+                />
+                <span className="leading-tight">
+                  సహాయం
+                  <span className="block text-[10px] font-semibold text-slate-500">
+                    Help
+                  </span>
+                </span>
               </Link>
+
+              <Link
+                to="/farmer/orders"
+                className="hidden min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-green-50 md:inline-flex"
+              >
+                <img
+                  src={FARMER_VISUALS.myOrders.src}
+                  alt={FARMER_VISUALS.myOrders.alt}
+                  className="h-7 w-10 rounded-lg object-cover"
+                />
+                <span className="leading-tight">
+                  ఆర్డర్లు
+                  <span className="block text-[10px] font-semibold text-slate-500">
+                    Orders
+                  </span>
+                </span>
+              </Link>
+
               <Link
                 to="/farmer/cart"
                 aria-label={`Shopping cart with ${itemCount} items`}
-                className="relative inline-flex items-center gap-1.5 rounded-xl border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800 transition hover:bg-green-100"
+                className="relative inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl border-2 border-green-700 bg-green-50 px-1.5 py-1 text-xs font-bold text-green-900 transition hover:bg-green-100 sm:min-h-[42px] sm:gap-2 sm:px-2.5 sm:py-1.5"
               >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.5 6h12.8M10 21a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"
-                  />
-                </svg>
-                <span className="hidden sm:inline">Cart</span>
-                <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-green-700 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                <img
+                  src={FARMER_VISUALS.myCart.src}
+                  alt={FARMER_VISUALS.myCart.alt}
+                  className="h-6 w-7 shrink-0 rounded-lg object-cover sm:h-7 sm:w-10"
+                />
+                <span className="hidden leading-tight sm:block">
+                  సంచి
+                  <span className="block text-[10px] font-semibold text-green-800">
+                    Cart
+                  </span>
+                </span>
+                <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-green-700 px-1.5 py-0.5 text-[11px] font-extrabold text-white sm:min-w-6 sm:text-xs">
                   {itemCount}
                 </span>
               </Link>
@@ -93,25 +115,39 @@ function FarmerNavbar({ onOpenSidebar, searchQuery = '', onSearch }) {
 
           <Link
             to="/farmer/profile"
-            className="hidden items-center gap-2 rounded-xl border border-green-100 bg-green-50/70 px-3 py-1.5 text-xs font-semibold text-green-900 hover:bg-green-100 sm:inline-flex"
+            className="hidden min-h-[44px] items-center gap-2 rounded-xl border border-green-200 bg-green-50/70 px-2.5 py-1.5 text-xs font-bold text-green-950 hover:bg-green-100 lg:inline-flex"
           >
-            <span className="h-2 w-2 rounded-full bg-green-600" />
-            {user?.fullName || 'Farmer'}
+            <img
+              src={FARMER_VISUALS.myProfile.src}
+              alt={FARMER_VISUALS.myProfile.alt}
+              className="h-7 w-7 rounded-full border border-green-300 object-cover"
+            />
+            <span className="max-w-[110px] truncate">
+              {user?.fullName || 'Farmer'}
+            </span>
           </Link>
 
           <button
             type="button"
             onClick={handleLogout}
-            className="rounded-lg bg-green-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-green-800 sm:text-sm cursor-pointer"
+            className="min-h-[40px] shrink-0 rounded-xl bg-green-700 px-2 py-1 text-[11px] font-bold text-white transition hover:bg-green-800 sm:min-h-[42px] sm:px-3.5 sm:py-2 sm:text-xs cursor-pointer"
           >
-            Logout
+            <span className="block leading-tight">బయటకు</span>
+            <span className="block text-[10px] font-medium text-green-100">
+              Logout
+            </span>
           </button>
         </div>
       </div>
 
       {/* Mobile search bar */}
       <div className="border-t border-green-50 px-4 py-2.5 md:hidden">
-        <SearchBar compact initialValue={searchQuery} onSearch={onSearch} />
+        <SearchBar
+          compact
+          initialValue={searchQuery}
+          onSearch={onSearch}
+          placeholder="విత్తనాలు, ఎరువులు వెతకండి • Search..."
+        />
       </div>
     </header>
   );

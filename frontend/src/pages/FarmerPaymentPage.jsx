@@ -5,6 +5,7 @@ import FarmerLayout from '../components/FarmerLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Notification from '../components/Notification';
 import PaymentStatusBadge from '../components/PaymentStatusBadge';
+import { PageVoiceBanner } from '../components/TeluguVoiceButton';
 import { useAuth } from '../context/AuthContext';
 import {
   createRazorpayOrder,
@@ -13,6 +14,7 @@ import {
   selectCodForCheckout,
   verifyRazorpayPayment,
 } from '../services/api';
+import { FARMER_VISUALS } from '../utils/farmerVisuals';
 import { formatPrice } from '../utils/productHelpers';
 
 const loadRazorpayScript = () =>
@@ -30,7 +32,7 @@ const loadRazorpayScript = () =>
   });
 
 /**
- * Simple, farmer-friendly Payment Page (/farmer/payment/:checkoutGroupId).
+ * Bilingual Farmer Payment Page (/farmer/payment/:checkoutGroupId).
  */
 function FarmerPaymentPage() {
   const { checkoutGroupId } = useParams();
@@ -51,9 +53,12 @@ function FarmerPaymentPage() {
       const res = await getPaymentByCheckoutGroup(checkoutGroupId);
       setPaymentData(res);
       if (res.payment?.status === 'paid') {
-        navigate(`/farmer/payment/success?checkoutGroupId=${encodeURIComponent(checkoutGroupId)}`, {
-          replace: true,
-        });
+        navigate(
+          `/farmer/payment/success?checkoutGroupId=${encodeURIComponent(
+            checkoutGroupId
+          )}`,
+          { replace: true }
+        );
       }
     } catch (err) {
       setError(err.message || 'Unable to load payment details.');
@@ -74,7 +79,7 @@ function FarmerPaymentPage() {
       const scriptLoaded = await loadRazorpayScript();
       if (!scriptLoaded || !window.Razorpay) {
         setError(
-          'Could not open Razorpay checkout window. Please check your internet connection or choose Cash on Delivery.'
+          'ఆన్‌లైన్ పేమెంట్ విండో తెరవలేకపోయాము. దయచేసి సరుకు వచ్చిన తర్వాత నగదు ఎంచుకోండి • Could not open Razorpay window. You can choose Cash on Delivery.'
         );
         setProcessingOnline(false);
         return;
@@ -92,9 +97,7 @@ function FarmerPaymentPage() {
           email: user?.email || '',
           contact: user?.mobileNumber || '',
         },
-        theme: {
-          color: '#15803d',
-        },
+        theme: { color: '#15803d' },
         handler: async (response) => {
           try {
             await verifyRazorpayPayment({
@@ -104,7 +107,9 @@ function FarmerPaymentPage() {
               razorpaySignature: response.razorpay_signature,
             });
             navigate(
-              `/farmer/payment/success?checkoutGroupId=${encodeURIComponent(checkoutGroupId)}`,
+              `/farmer/payment/success?checkoutGroupId=${encodeURIComponent(
+                checkoutGroupId
+              )}`,
               { replace: true }
             );
           } catch (verifyErr) {
@@ -114,7 +119,9 @@ function FarmerPaymentPage() {
               errorDescription: verifyErr.message || 'Payment verification failed.',
             }).catch(() => {});
             navigate(
-              `/farmer/payment/failed?checkoutGroupId=${encodeURIComponent(checkoutGroupId)}`,
+              `/farmer/payment/failed?checkoutGroupId=${encodeURIComponent(
+                checkoutGroupId
+              )}`,
               { replace: true }
             );
           } finally {
@@ -129,7 +136,7 @@ function FarmerPaymentPage() {
             }).catch(() => {});
             setProcessingOnline(false);
             setError(
-              'Payment window was closed before completing payment. You can try again or switch to Cash on Delivery.'
+              'పేమెంట్ పూర్తి కాకముందే మూసివేశారు. మళ్ళీ ప్రయత్నించండి లేదా నగదు ఎంచుకోండి.'
             );
           },
         },
@@ -145,7 +152,9 @@ function FarmerPaymentPage() {
         }).catch(() => {});
         setProcessingOnline(false);
         navigate(
-          `/farmer/payment/failed?checkoutGroupId=${encodeURIComponent(checkoutGroupId)}`,
+          `/farmer/payment/failed?checkoutGroupId=${encodeURIComponent(
+            checkoutGroupId
+          )}`,
           { replace: true }
         );
       });
@@ -164,7 +173,9 @@ function FarmerPaymentPage() {
       await selectCodForCheckout(checkoutGroupId);
       setCodConfirmOpen(false);
       navigate(
-        `/farmer/payment/success?checkoutGroupId=${encodeURIComponent(checkoutGroupId)}&method=cod`,
+        `/farmer/payment/success?checkoutGroupId=${encodeURIComponent(
+          checkoutGroupId
+        )}&method=cod`,
         { replace: true }
       );
     } catch (err) {
@@ -179,7 +190,7 @@ function FarmerPaymentPage() {
     return (
       <FarmerLayout>
         <div className="flex min-h-[280px] items-center justify-center rounded-2xl border border-green-100 bg-white">
-          <LoadingSpinner label="Preparing secure payment page..." size="lg" />
+          <LoadingSpinner label="పేమెంట్ పేజీ లోడ్ అవుతోంది... Loading payment..." size="lg" />
         </div>
       </FarmerLayout>
     );
@@ -192,20 +203,31 @@ function FarmerPaymentPage() {
   return (
     <FarmerLayout>
       <div className="mx-auto max-w-4xl space-y-6">
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-green-100 bg-white p-6 shadow-xs">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-green-700">
-              Safe Payment
-            </span>
-            <h1 className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-              Complete Payment for Your Order
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Checkout Reference: <strong className="text-slate-900">{checkoutGroupId}</strong>
-            </p>
+        <PageVoiceBanner
+          speechId="payment-page-guide"
+          titleTe="డబ్బు ఎలా చెల్లించాలో తెలుగులో వినండి"
+          titleEn="Listen to Payment Instructions in Telugu"
+          voiceText={`మీరు మొత్తం ${grandTotal} రూపాయలు చెల్లించాలి. ఇప్పుడే ఫోన్ పే, గూగుల్ పే లేదా కార్డు ద్వారా చెల్లించడానికి ఆకుపచ్చ బటన్ నొక్కండి. లేదా సరుకు ఇంటికి వచ్చిన తర్వాత నగదు ఇవ్వడానికి క్యాష్ ఆన్ డెలివరీ బటన్ నొక్కండి.`}
+        />
+
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-green-100 bg-white p-6 shadow-xs">
+          <div className="flex items-center gap-3.5">
+            <img
+              src={FARMER_VISUALS.payments.src}
+              alt={FARMER_VISUALS.payments.alt}
+              className="h-14 w-20 shrink-0 rounded-2xl border border-green-200 object-cover"
+            />
+            <div>
+              <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
+                చెల్లింపు పూర్తి చేయండి • Complete Payment
+              </h1>
+              <p className="mt-1 text-sm text-slate-600">
+                Checkout ID: <strong className="text-slate-900">{checkoutGroupId}</strong>
+              </p>
+            </div>
           </div>
 
-          <PaymentStatusBadge status={payment.status || 'pending'} />
+          <PaymentStatusBadge status={payment.status || 'pending'} bilingual />
         </section>
 
         {error && (
@@ -216,36 +238,25 @@ function FarmerPaymentPage() {
           />
         )}
 
-        {/* Total Amount Banner */}
-        <section className="rounded-2xl border-2 border-green-200 bg-green-50/60 p-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-green-800">
-                Total Amount to Pay ({orders.length} Supplier{' '}
-                {orders.length === 1 ? 'Order' : 'Orders'})
-              </p>
-              <p className="mt-1 text-3xl font-extrabold text-green-900">
-                {formatPrice(grandTotal)}
-              </p>
-              <p className="mt-1 text-xs text-green-800">
-                One single payment covers all supplier orders in this checkout.
-              </p>
-            </div>
-          </div>
+        <section className="rounded-2xl border-2 border-green-200 bg-green-50/70 p-6">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-green-900">
+            చెల్లించాల్సిన మొత్తం • Total Amount ({orders.length} Orders)
+          </p>
+          <p className="mt-1 text-3xl font-extrabold text-green-950">
+            {formatPrice(grandTotal)}
+          </p>
 
-          {/* Orders breakdown */}
           <div className="mt-4 space-y-2">
             {orders.map((ord) => (
               <div
                 key={ord._id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-green-100 bg-white px-4 py-3 text-sm"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-green-200 bg-white px-4 py-3 text-sm"
               >
                 <div>
-                  <p className="font-bold text-slate-900">{ord.orderNumber}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="font-extrabold text-slate-900">{ord.orderNumber}</p>
+                  <p className="text-xs text-slate-600">
                     {ord.supplier?.supplierDetails?.businessName ||
-                      ord.supplierSnapshot?.businessName ||
-                      'Verified Supplier'}{' '}
+                      ord.supplierSnapshot?.businessName}{' '}
                     &bull; {ord.items?.length || 0} item(s)
                   </p>
                 </div>
@@ -257,32 +268,19 @@ function FarmerPaymentPage() {
           </div>
         </section>
 
-        {/* Simple Farmer Payment Choices */}
         <section className="grid gap-5 md:grid-cols-2">
-          {/* Razorpay Option */}
-          <div className="flex flex-col justify-between rounded-2xl border border-green-200 bg-white p-6 shadow-xs">
+          <div className="flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-green-300 bg-white p-6 shadow-xs">
             <div>
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-green-100 text-green-700">
-                <svg
-                  className="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"
-                  />
-                </svg>
-              </div>
-              <h2 className="mt-4 text-xl font-bold text-slate-900">
-                Pay Online Now
+              <img
+                src={FARMER_VISUALS.payments.src}
+                alt={FARMER_VISUALS.payments.alt}
+                className="aspect-[16/9] w-full rounded-xl border border-green-100 object-cover"
+              />
+              <h2 className="mt-4 text-xl font-extrabold text-slate-900">
+                ఆన్‌లైన్ లో చెల్లించండి • Pay Online Now
               </h2>
               <p className="mt-1.5 text-sm text-slate-600">
-                Use UPI (PhonePe, Google Pay, Paytm), Debit Card, or NetBanking
-                with Razorpay secure checkout.
+                PhonePe, Google Pay, Paytm, Card, లేదా NetBanking ద్వారా సురక్షితంగా చెల్లించండి.
               </p>
             </div>
 
@@ -290,38 +288,26 @@ function FarmerPaymentPage() {
               type="button"
               disabled={processingOnline || processingCod || orders.length === 0}
               onClick={handlePayOnline}
-              className="mt-6 w-full rounded-xl bg-green-700 px-5 py-3.5 text-base font-bold text-white shadow-xs transition hover:bg-green-800 disabled:opacity-60 cursor-pointer"
+              className="mt-6 min-h-[54px] w-full rounded-xl bg-green-700 px-5 py-3.5 text-base font-extrabold text-white shadow-xs transition hover:bg-green-800 disabled:opacity-60 cursor-pointer"
             >
               {processingOnline
-                ? 'Opening Razorpay...'
+                ? 'తెరుస్తున్నాము... Opening Razorpay...'
                 : `Pay ${formatPrice(grandTotal)} Online`}
             </button>
           </div>
 
-          {/* COD Option */}
-          <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-amber-200 bg-white p-6 shadow-xs">
             <div>
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
-                <svg
-                  className="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"
-                  />
-                </svg>
-              </div>
-              <h2 className="mt-4 text-xl font-bold text-slate-900">
-                Cash on Delivery (COD)
+              <img
+                src={FARMER_VISUALS.deliveryTracking.src}
+                alt={FARMER_VISUALS.deliveryTracking.alt}
+                className="aspect-[16/9] w-full rounded-xl border border-amber-100 object-cover"
+              />
+              <h2 className="mt-4 text-xl font-extrabold text-slate-900">
+                సరుకు వచ్చిన తర్వాత నగదు • Cash on Delivery
               </h2>
               <p className="mt-1.5 text-sm text-slate-600">
-                Pay cash directly when your seeds or fertilizers are delivered
-                to your doorstep.
+                సరుకు మీ ఇంటికి వచ్చిన తర్వాత నేరుగా డబ్బు చెల్లించండి.
               </p>
             </div>
 
@@ -329,9 +315,9 @@ function FarmerPaymentPage() {
               type="button"
               disabled={processingOnline || processingCod || orders.length === 0}
               onClick={() => setCodConfirmOpen(true)}
-              className="mt-6 w-full rounded-xl border-2 border-green-700 bg-white px-5 py-3.5 text-base font-bold text-green-800 transition hover:bg-green-50 disabled:opacity-60 cursor-pointer"
+              className="mt-6 min-h-[54px] w-full rounded-xl border-2 border-green-700 bg-white px-5 py-3.5 text-base font-extrabold text-green-900 transition hover:bg-green-50 disabled:opacity-60 cursor-pointer"
             >
-              {processingCod ? 'Saving...' : 'Pay Cash on Delivery'}
+              {processingCod ? 'సేవ్ అవుతోంది...' : 'Pay Cash on Delivery'}
             </button>
           </div>
         </section>
@@ -339,21 +325,21 @@ function FarmerPaymentPage() {
         <div className="text-center">
           <Link
             to="/farmer/orders"
-            className="text-sm font-semibold text-slate-600 hover:text-green-700 hover:underline"
+            className="text-sm font-bold text-slate-700 hover:text-green-800 hover:underline"
           >
-            &larr; Go to My Orders
+            &larr; నా ఆర్డర్లు చూడండి • Go to My Orders
           </Link>
         </div>
       </div>
 
       <ConfirmModal
         open={codConfirmOpen}
-        title="Confirm Cash on Delivery"
-        message={`Do you want to pay ${formatPrice(
+        title="డెలివరీ తర్వాత నగదు చెల్లిస్తారా? • Confirm Cash on Delivery"
+        message={`సరుకు మీ ఇంటికి వచ్చిన తర్వాత ${formatPrice(
           grandTotal
-        )} in cash when your order is delivered?`}
+        )} నగదు చెల్లించాలి. కొనసాగాలా?`}
         confirmLabel="Yes, Use Cash on Delivery"
-        cancelLabel="Back"
+        cancelLabel="వద్దు • Back"
         loading={processingCod}
         onConfirm={handleConfirmCod}
         onCancel={() => setCodConfirmOpen(false)}

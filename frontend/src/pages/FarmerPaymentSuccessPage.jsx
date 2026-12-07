@@ -4,12 +4,13 @@ import FarmerLayout from '../components/FarmerLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Notification from '../components/Notification';
 import PaymentStatusBadge from '../components/PaymentStatusBadge';
+import { PageVoiceBanner } from '../components/TeluguVoiceButton';
 import { getPaymentByCheckoutGroup } from '../services/api';
+import { FARMER_VISUALS } from '../utils/farmerVisuals';
 import { formatDate, formatPrice } from '../utils/productHelpers';
 
 /**
- * Payment Confirmation & Order Success Page (/farmer/payment/success).
- * Always verifies payment state from the backend database rather than trusting query parameters.
+ * Bilingual Payment Confirmation & Success Page (/farmer/payment/success).
  */
 function FarmerPaymentSuccessPage() {
   const [searchParams] = useSearchParams();
@@ -49,11 +50,19 @@ function FarmerPaymentSuccessPage() {
   const isPaid = payment?.status === 'paid';
   const isCod = payment?.paymentMethod === 'cod';
 
+  const voiceMsg = isPaid
+    ? `ధన్యవాదాలు! మీ ${payment?.amount || ''} రూపాయల చెల్లింపు పూర్తయింది. ఇప్పుడు మీరు డెలివరీ ట్రాకింగ్ మరియు బిల్లు చూడవచ్చు.`
+    : isCod
+    ? `మీ క్యాష్ ఆన్ డెలివరీ ఆర్డర్ నమోదు అయింది. సరుకు వచ్చిన తర్వాత ${
+        payment?.amount || ''
+      } రూపాయలు ఇవ్వండి.`
+    : 'మీ చెల్లింపు వివరాలు తనిఖీ చేస్తున్నాము.';
+
   return (
     <FarmerLayout>
       {loading ? (
         <div className="flex min-h-[280px] items-center justify-center rounded-2xl border border-green-100 bg-white">
-          <LoadingSpinner label="Verifying your payment record..." size="lg" />
+          <LoadingSpinner label="చెల్లింపు వివరాలు చూస్తున్నాము... Verifying payment..." size="lg" />
         </div>
       ) : error || !payment ? (
         <div className="mx-auto max-w-2xl space-y-4">
@@ -63,127 +72,148 @@ function FarmerPaymentSuccessPage() {
           />
           <Link
             to="/farmer/orders"
-            className="inline-block rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white hover:bg-green-800"
+            className="inline-flex min-h-[48px] items-center rounded-xl bg-green-700 px-5 py-3 text-sm font-bold text-white hover:bg-green-800"
           >
-            Go to My Orders
+            నా ఆర్డర్లు • Go to My Orders
           </Link>
         </div>
       ) : (
-        <section className="mx-auto max-w-3xl space-y-6 rounded-2xl border border-green-200 bg-white p-6 shadow-xs sm:p-8">
-          <div className="flex items-start gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-green-100 text-green-700">
-              <svg
-                className="h-8 w-8"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="2.4"
+        <div className="mx-auto max-w-3xl space-y-6">
+          <PageVoiceBanner
+            speechId="pay-success-guide"
+            titleTe="మీ ఆర్డర్ మరియు చెల్లింపు నిర్ధారణ వినండి"
+            titleEn="Listen to Confirmation in Telugu"
+            voiceText={voiceMsg}
+          />
+
+          <section className="space-y-6 rounded-2xl border-2 border-green-300 bg-white p-6 shadow-xs sm:p-8">
+            <div className="flex items-start gap-4">
+              <img
+                src={isPaid ? FARMER_VISUALS.payments.src : FARMER_VISUALS.myOrders.src}
+                alt={isPaid ? FARMER_VISUALS.payments.alt : FARMER_VISUALS.myOrders.alt}
+                className="h-16 w-24 shrink-0 rounded-2xl border-2 border-green-300 object-cover"
+              />
+              <div>
+                <span className="text-xs font-extrabold uppercase tracking-wider text-green-700">
+                  {isPaid
+                    ? 'చెల్లింపు పూర్తయింది • Payment Confirmed'
+                    : isCod
+                    ? 'క్యాష్ ఆన్ డెలివరీ నిర్ధారణ • Cash on Delivery Confirmed'
+                    : 'Payment Status Update'}
+                </span>
+                <h1 className="mt-1 text-2xl font-extrabold text-slate-900">
+                  {isPaid
+                    ? 'ధన్యవాదాలు! మీ డబ్బు అందింది • Payment Received'
+                    : isCod
+                    ? 'మీ ఆర్డర్ నిర్ధారించబడింది • Order Confirmed (COD)'
+                    : 'Your Payment Is Being Checked'}
+                </h1>
+                <p className="mt-1 text-sm text-slate-600">
+                  Checkout ID: <strong>{payment.checkoutGroupId}</strong> &bull;
+                  మొత్తం: <strong>{formatPrice(payment.amount)}</strong>
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <PaymentStatusBadge status={payment.status} bilingual />
+                  {payment.razorpayPaymentId && (
+                    <span className="text-xs text-slate-500">
+                      Ref: {payment.razorpayPaymentId}
+                    </span>
+                  )}
+                  {payment.paidAt && (
+                    <span className="text-xs text-slate-500">
+                      {formatDate(payment.paidAt)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {!isPaid && !isCod && (
+              <Notification
+                type="warning"
+                message="Your online payment is not yet marked as paid. Please refresh shortly or retry."
+              />
+            )}
+
+            <div className="space-y-3">
+              <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-600">
+                మీ ఆర్డర్లు ({orders.length})
+              </h2>
+              {orders.map((ord) => (
+                <div
+                  key={ord._id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-100 bg-green-50/40 p-4"
+                >
+                  <div>
+                    <p className="font-extrabold text-slate-900">
+                      {ord.orderNumber}
+                    </p>
+                    <p className="text-xs text-slate-600">
+                      {ord.supplier?.supplierDetails?.businessName ||
+                        ord.supplierSnapshot?.businessName}{' '}
+                      &bull; {formatPrice(ord.orderTotal)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      to={`/farmer/orders/${ord._id}/delivery`}
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-green-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-green-800"
+                    >
+                      <img
+                        src={FARMER_VISUALS.deliveryTracking.src}
+                        alt={FARMER_VISUALS.deliveryTracking.alt}
+                        className="h-5 w-7 rounded object-cover border border-white/60"
+                      />
+                      <span>ట్రాక్ చేయండి • Track Delivery</span>
+                    </Link>
+                    <Link
+                      to={`/farmer/orders/${ord._id}`}
+                      className="inline-flex min-h-[42px] items-center rounded-xl border-2 border-green-700 bg-white px-3.5 py-2 text-xs font-bold text-green-800 hover:bg-green-50"
+                    >
+                      వివరాలు • View Order
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-3 border-t border-slate-100 pt-5">
+              <Link
+                to="/farmer/deliveries"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-green-700 px-5 py-3 text-sm font-extrabold text-white hover:bg-green-800"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M5 13l4 4L19 7"
+                <img
+                  src={FARMER_VISUALS.deliveryTracking.src}
+                  alt={FARMER_VISUALS.deliveryTracking.alt}
+                  className="h-6 w-8 rounded object-cover border border-white/60"
                 />
-              </svg>
-            </div>
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-green-700">
-                {isPaid
-                  ? 'Payment Confirmed'
-                  : isCod
-                  ? 'Cash on Delivery Confirmed'
-                  : 'Payment Status Update'}
-              </span>
-              <h1 className="mt-1 text-2xl font-extrabold text-slate-900">
-                {isPaid
-                  ? 'Thank You! Your Payment Was Received'
-                  : isCod
-                  ? 'Your Cash on Delivery Order Is Confirmed'
-                  : 'Your Payment Is Being Checked'}
-              </h1>
-              <p className="mt-1 text-sm text-slate-600">
-                Checkout ID: <strong>{payment.checkoutGroupId}</strong> &bull;
-                Amount: <strong>{formatPrice(payment.amount)}</strong>
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <PaymentStatusBadge status={payment.status} />
-                {payment.razorpayPaymentId && (
-                  <span className="text-xs text-slate-500">
-                    Transaction Ref: {payment.razorpayPaymentId}
-                  </span>
-                )}
-                {payment.paidAt && (
-                  <span className="text-xs text-slate-500">
-                    Paid on {formatDate(payment.paidAt)}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {!isPaid && !isCod && (
-            <Notification
-              type="warning"
-              message="Your online payment is not yet marked as paid. If money was deducted, please refresh shortly or retry payment."
-            />
-          )}
-
-          <div className="space-y-3">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-600">
-              Your Supplier Orders ({orders.length})
-            </h2>
-            {orders.map((ord) => (
-              <div
-                key={ord._id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-100 bg-green-50/40 p-4"
+                <span>డెలివరీ చూడండి • Track Deliveries</span>
+              </Link>
+              <Link
+                to="/farmer/invoices"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border-2 border-green-700 bg-white px-5 py-3 text-sm font-extrabold text-green-800 hover:bg-green-50"
               >
-                <div>
-                  <p className="font-bold text-slate-900">{ord.orderNumber}</p>
-                  <p className="text-xs text-slate-600">
-                    {ord.supplier?.supplierDetails?.businessName ||
-                      ord.supplierSnapshot?.businessName}{' '}
-                    &bull; {formatPrice(ord.orderTotal)}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Link
-                    to={`/farmer/orders/${ord._id}/delivery`}
-                    className="rounded-xl bg-green-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-green-800"
-                  >
-                    Track Delivery
-                  </Link>
-                  <Link
-                    to={`/farmer/orders/${ord._id}`}
-                    className="rounded-xl border border-green-700 bg-white px-3.5 py-2 text-xs font-semibold text-green-700 hover:bg-green-50"
-                  >
-                    View Order
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap gap-3 border-t border-slate-100 pt-5">
-            <Link
-              to="/farmer/deliveries"
-              className="rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white hover:bg-green-800"
-            >
-              Track All Deliveries
-            </Link>
-            <Link
-              to="/farmer/invoices"
-              className="rounded-xl border border-green-700 bg-white px-5 py-3 text-sm font-semibold text-green-700 hover:bg-green-50"
-            >
-              Download Invoices
-            </Link>
-            <Link
-              to="/farmer/orders"
-              className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              My Orders
-            </Link>
-          </div>
-        </section>
+                <img
+                  src={FARMER_VISUALS.invoices.src}
+                  alt={FARMER_VISUALS.invoices.alt}
+                  className="h-6 w-8 rounded object-cover"
+                />
+                <span>బిల్లులు • Download Invoices</span>
+              </Link>
+              <Link
+                to="/farmer/orders"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-extrabold text-slate-800 hover:bg-slate-50"
+              >
+                <img
+                  src={FARMER_VISUALS.myOrders.src}
+                  alt={FARMER_VISUALS.myOrders.alt}
+                  className="h-6 w-8 rounded object-cover"
+                />
+                <span>నా ఆర్డర్లు • My Orders</span>
+              </Link>
+            </div>
+          </section>
+        </div>
       )}
     </FarmerLayout>
   );

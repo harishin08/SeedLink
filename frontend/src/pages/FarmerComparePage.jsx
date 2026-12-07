@@ -4,7 +4,9 @@ import FarmerLayout from '../components/FarmerLayout';
 import PriceComparison from '../components/PriceComparison';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Notification from '../components/Notification';
+import { PageVoiceBanner } from '../components/TeluguVoiceButton';
 import { compareProducts, getProducts } from '../services/api';
+import { FARMER_VISUALS } from '../utils/farmerVisuals';
 import { CATEGORY_TAXONOMY } from '../utils/productHelpers';
 
 /**
@@ -78,14 +80,29 @@ function FarmerComparePage() {
   return (
     <FarmerLayout>
       <div className="space-y-6">
+        <PageVoiceBanner
+          speechId="compare-guide"
+          titleTe="ధరలను పోల్చి తక్కువ ధరకు మంచి సరుకు ఎంచుకోండి"
+          titleEn="Compare Prices Across Suppliers — Listen in Telugu"
+          voiceText="ఈ పేజీలో మీరు ఒకే రకమైన విత్తనాలు లేదా ఎరువుల ధరలను వేర్వేరు వ్యాపారుల మధ్య పోల్చి తక్కువ ధర ఉన్న సరుకును ఎంచుకోవచ్చు."
+        />
+
         <section className="rounded-2xl border border-green-100 bg-white p-6 shadow-xs">
-          <h1 className="text-2xl font-extrabold text-slate-900">
-            Compare Equivalent Product Prices
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Compare verified prices, package sizes, and normalized per-unit
-            rates across suppliers for equivalent products.
-          </p>
+          <div className="flex items-center gap-3.5">
+            <img
+              src={FARMER_VISUALS.comparePrices.src}
+              alt={FARMER_VISUALS.comparePrices.alt}
+              className="h-14 w-20 shrink-0 rounded-2xl border border-green-200 object-cover"
+            />
+            <div>
+              <h1 className="text-2xl font-extrabold text-slate-900">
+                ధరలు పోల్చండి • Compare Product Prices
+              </h1>
+              <p className="mt-0.5 text-sm text-slate-600">
+                వేర్వేరు వ్యాపారుల ధరలు మరియు ప్యాక్ పరిమాణం సులభంగా పోల్చండి.
+              </p>
+            </div>
+          </div>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>

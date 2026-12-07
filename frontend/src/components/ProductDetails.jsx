@@ -9,7 +9,9 @@ import {
   getSupplierName,
   isProductVerified,
 } from '../utils/productHelpers';
+import { FARMER_VISUALS } from '../utils/farmerVisuals';
 import RatingDisplay from './RatingDisplay';
+import { PageVoiceBanner } from './TeluguVoiceButton';
 
 /**
  * Full product details view displaying images, metadata, supplier info,
@@ -33,12 +35,24 @@ function ProductDetails({ product }) {
   const hasDiscount = effectivePrice < Number(product.price);
   const inCartQty = getProductCartQuantity(product._id);
   const remainingAddable = Math.max(0, stockQty - inCartQty);
+  const isSeed = product.category === 'Seeds';
+  const fallbackVisual = isSeed
+    ? FARMER_VISUALS.buySeeds
+    : FARMER_VISUALS.buyFertilizers;
   const canPurchase =
     user?.role === 'farmer' &&
     verified &&
     product.isPublished !== false &&
     inStock;
   const isAdding = mutatingProductId === product._id;
+
+  const productVoiceText = `${product.name}. ధర ${effectivePrice} రూపాయలు. ప్యాక్ పరిమాణం ${product.packageSize} ${product.unit}. అమ్మేవారు ${getSupplierName(
+    supplier
+  )}. ${
+    inStock
+      ? `${stockQty} యూనిట్లు అందుబాటులో ఉన్నాయి. కొనడానికి సంచిలో వేయండి బటన్ నొక్కండి.`
+      : 'ప్రస్తుతం ఈ సరుకు స్టాక్ లో లేదు.'
+  }`;
 
   const handleAddToCart = async () => {
     setCartFeedback(null);
@@ -60,20 +74,27 @@ function ProductDetails({ product }) {
 
   return (
     <div className="space-y-6">
+      <PageVoiceBanner
+        speechId={`prod-detail-${product._id}`}
+        titleTe="ఈ సరుకు పూర్తి వివరాలు తెలుగులో వినండి"
+        titleEn="Listen to Product Details in Telugu"
+        voiceText={productVoiceText}
+      />
+
       {/* Back navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/farmer/products"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-green-700 hover:underline"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-green-200 bg-white px-4 py-2 text-sm font-bold text-green-800 hover:bg-green-50"
         >
-          &larr; Back to Product Listings
+          &larr; సరుకుల జాబితాకు • Back to Products
         </Link>
 
         <Link
           to={`/farmer/compare?productId=${product._id}`}
-          className="rounded-xl border border-green-700 bg-white px-4 py-2 text-xs font-semibold text-green-700 transition hover:bg-green-50"
+          className="inline-flex min-h-[44px] items-center rounded-xl border-2 border-green-700 bg-white px-4 py-2 text-xs font-bold text-green-800 transition hover:bg-green-50"
         >
-          Compare Similar Products
+          ధరలు పోల్చండి • Compare Similar
         </Link>
       </div>
 
@@ -89,24 +110,11 @@ function ProductDetails({ product }) {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center text-green-700/70">
-                <svg
-                  className="h-16 w-16"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M12 21V11m0 0c0-4 3.2-6.8 7-6.3 0 4-3 6.8-7 6.3Zm0 3c0-3.3-2.8-5.7-6-5.2 0 3.4 2.7 5.7 6 5.2Z"
-                  />
-                </svg>
-                <span className="mt-2 text-sm font-medium">
-                  {product.subCategory}
-                </span>
-              </div>
+              <img
+                src={fallbackVisual.src}
+                alt={product.name || fallbackVisual.alt}
+                className="h-full w-full object-cover"
+              />
             )}
           </div>
 
@@ -249,25 +257,32 @@ function ProductDetails({ product }) {
                   type="button"
                   disabled={!canPurchase || remainingAddable <= 0 || isAdding}
                   onClick={handleAddToCart}
-                  className="flex-1 rounded-xl bg-green-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
+                  className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-green-700 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600 cursor-pointer"
                 >
-                  {!inStock
-                    ? 'Out of Stock'
-                    : !verified || product.isPublished === false
-                    ? 'Not Available for Purchase'
-                    : remainingAddable <= 0
-                    ? `Max Stock in Cart (${inCartQty})`
-                    : isAdding
-                    ? 'Adding to Cart...'
-                    : 'Add to Cart'}
+                  <img
+                    src={FARMER_VISUALS.myCart.src}
+                    alt={FARMER_VISUALS.myCart.alt}
+                    className="h-6 w-8 rounded object-cover border border-white/60"
+                  />
+                  <span>
+                    {!inStock
+                      ? 'సరుకు అయిపోయింది • Out of Stock'
+                      : !verified || product.isPublished === false
+                      ? 'అందుబాటులో లేదు • Not Available'
+                      : remainingAddable <= 0
+                      ? `సంచిలో గరిష్టంగా ఉంది (${inCartQty})`
+                      : isAdding
+                      ? 'సంచిలో వేస్తున్నాము... Adding...'
+                      : 'సంచిలో వేయండి • Add to Cart'}
+                  </span>
                 </button>
 
                 {inCartQty > 0 && (
                   <Link
                     to="/farmer/cart"
-                    className="rounded-xl border border-green-700 bg-green-50 px-4 py-2.5 text-xs font-semibold text-green-800 hover:bg-green-100"
+                    className="inline-flex min-h-[48px] items-center rounded-xl border-2 border-green-700 bg-green-50 px-4 py-2.5 text-xs font-extrabold text-green-900 hover:bg-green-100"
                   >
-                    View Cart ({inCartQty})
+                    సంచి చూడండి • View Cart ({inCartQty})
                   </Link>
                 )}
               </div>

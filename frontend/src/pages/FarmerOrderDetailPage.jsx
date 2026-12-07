@@ -6,15 +6,17 @@ import Notification from '../components/Notification';
 import OrderCancelModal from '../components/OrderCancelModal';
 import OrderStatusBadge from '../components/OrderStatusBadge';
 import PaymentStatusBadge from '../components/PaymentStatusBadge';
+import { PageVoiceBanner } from '../components/TeluguVoiceButton';
 import {
   cancelFarmerOrder,
   getFarmerOrderById,
   getInvoiceDownloadUrl,
 } from '../services/api';
+import { FARMER_VISUALS } from '../utils/farmerVisuals';
 import { formatDate, formatPrice } from '../utils/productHelpers';
 
 /**
- * Detailed view for a single Farmer Order (/farmer/orders/:id).
+ * Bilingual Detailed View for a single Farmer Order (/farmer/orders/:id).
  */
 function FarmerOrderDetailPage() {
   const { id } = useParams();
@@ -67,7 +69,7 @@ function FarmerOrderDetailPage() {
     return (
       <FarmerLayout>
         <div className="flex min-h-[280px] items-center justify-center rounded-2xl border border-green-100 bg-white">
-          <LoadingSpinner label="Loading order details..." size="lg" />
+          <LoadingSpinner label="ఆర్డర్ వివరాలు లోడ్ అవుతున్నాయి... Loading order..." size="lg" />
         </div>
       </FarmerLayout>
     );
@@ -83,9 +85,9 @@ function FarmerOrderDetailPage() {
           />
           <Link
             to="/farmer/orders"
-            className="inline-block rounded-xl bg-green-700 px-4 py-2 text-xs font-semibold text-white hover:bg-green-800"
+            className="inline-flex min-h-[44px] items-center rounded-xl bg-green-700 px-4 py-2 text-xs font-bold text-white hover:bg-green-800"
           >
-            &larr; Back to Order History
+            &larr; నా ఆర్డర్లకు వెళ్ళండి • Back to Orders
           </Link>
         </div>
       </FarmerLayout>
@@ -102,12 +104,19 @@ function FarmerOrderDetailPage() {
   return (
     <FarmerLayout>
       <div className="space-y-6">
+        <PageVoiceBanner
+          speechId={`order-detail-voice-${order._id}`}
+          titleTe="ఈ ఆర్డర్ పూర్తి వివరాలు తెలుగులో వినండి"
+          titleEn="Listen to Order Summary in Telugu"
+          voiceText={`ఆర్డర్ నంబర్ ${order.orderNumber}. వ్యాపారి ${supplierName}. మొత్తం విలువ ${order.orderTotal} రూపాయలు. డెలివరీ చిరునామా ${addr.district}, ${addr.state}.`}
+        />
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/farmer/orders"
-            className="text-sm font-semibold text-green-700 hover:underline"
+            className="inline-flex min-h-[44px] items-center rounded-xl border border-green-200 bg-white px-4 py-2 text-sm font-bold text-green-800 hover:bg-green-50"
           >
-            &larr; Back to My Orders
+            &larr; నా ఆర్డర్లు • Back to My Orders
           </Link>
 
           <div className="flex flex-wrap gap-2">
@@ -118,35 +127,50 @@ function FarmerOrderDetailPage() {
                   to={`/farmer/payment/${encodeURIComponent(
                     order.checkoutGroupId
                   )}`}
-                  className="rounded-xl bg-green-700 px-4 py-2 text-xs font-semibold text-white hover:bg-green-800"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-green-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-green-800"
                 >
-                  Complete Payment
+                  <img
+                    src={FARMER_VISUALS.payments.src}
+                    alt={FARMER_VISUALS.payments.alt}
+                    className="h-5 w-7 rounded object-cover border border-white/60"
+                  />
+                  <span>డబ్బు చెల్లించండి • Complete Payment</span>
                 </Link>
               )}
 
             <Link
               to={`/farmer/orders/${order._id}/delivery`}
-              className="rounded-xl border border-green-700 bg-white px-4 py-2 text-xs font-semibold text-green-700 hover:bg-green-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-green-700 bg-white px-4 py-2 text-xs font-extrabold text-green-800 hover:bg-green-50"
             >
-              Track Delivery
+              <img
+                src={FARMER_VISUALS.deliveryTracking.src}
+                alt={FARMER_VISUALS.deliveryTracking.alt}
+                className="h-5 w-7 rounded object-cover"
+              />
+              <span>డెలివరీ ట్రాకింగ్ • Track Delivery</span>
             </Link>
 
             <a
               href={getInvoiceDownloadUrl(order._id)}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
             >
-              Download Invoice PDF
+              <img
+                src={FARMER_VISUALS.invoices.src}
+                alt={FARMER_VISUALS.invoices.alt}
+                className="h-5 w-7 rounded object-cover"
+              />
+              <span>బిల్లు PDF • Download Invoice</span>
             </a>
 
             {order.status === 'pending' && (
               <button
                 type="button"
                 onClick={() => setCancelOpen(true)}
-                className="rounded-xl border border-red-300 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+                className="min-h-[44px] rounded-xl border-2 border-red-300 bg-red-50 px-4 py-2 text-xs font-extrabold text-red-800 hover:bg-red-100 cursor-pointer"
               >
-                Cancel Pending Order
+                ఆర్డర్ రద్దు చేయండి • Cancel Order
               </button>
             )}
           </div>
@@ -161,31 +185,34 @@ function FarmerOrderDetailPage() {
         )}
 
         {/* Header Summary */}
-        <section className="rounded-2xl border border-green-100 bg-white p-6 shadow-xs">
+        <section className="rounded-2xl border-2 border-green-100 bg-white p-6 shadow-xs">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="text-2xl font-extrabold text-slate-900">
                   Order {order.orderNumber}
                 </h1>
-                <OrderStatusBadge status={order.status} />
-                <PaymentStatusBadge status={order.paymentStatus || 'pending'} />
+                <OrderStatusBadge status={order.status} bilingual />
+                <PaymentStatusBadge
+                  status={order.paymentStatus || 'pending'}
+                  bilingual
+                />
               </div>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-1.5 text-xs font-medium text-slate-600">
                 Checkout Group: <strong>{order.checkoutGroupId}</strong> &bull;
                 Payment:{' '}
                 <strong>
                   {order.paymentMethod === 'razorpay'
-                    ? 'Razorpay Online'
-                    : 'Cash on Delivery (COD)'}
+                    ? 'ఆన్‌లైన్ • Razorpay Online'
+                    : 'వచ్చిన తర్వాత నగదు • Cash on Delivery'}
                 </strong>{' '}
-                &bull; Ordered on {formatDate(order.orderDate || order.createdAt)}
+                &bull; {formatDate(order.orderDate || order.createdAt)}
               </p>
             </div>
 
             <div className="text-right">
-              <p className="text-xs font-semibold uppercase text-slate-500">
-                Order Total
+              <p className="text-xs font-extrabold uppercase text-slate-500">
+                మొత్తం • Order Total
               </p>
               <p className="text-2xl font-extrabold text-green-800">
                 {formatPrice(order.orderTotal)}
@@ -195,32 +222,36 @@ function FarmerOrderDetailPage() {
 
           {order.status === 'rejected' && order.rejectionInfo?.reason && (
             <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
-              <p className="font-bold">Rejected by Supplier</p>
+              <p className="font-extrabold">
+                వ్యాపారి ఆర్డర్ ను తిరస్కరించారు • Rejected by Supplier
+              </p>
               <p className="mt-0.5 text-xs">{order.rejectionInfo.reason}</p>
             </div>
           )}
 
           {order.status === 'cancelled' && order.cancellationInfo?.reason && (
             <div className="mt-4 rounded-xl border border-slate-200 bg-slate-100 p-4 text-sm text-slate-800">
-              <p className="font-bold">Order Cancelled</p>
+              <p className="font-extrabold">
+                ఆర్డర్ రద్దు చేయబడింది • Order Cancelled
+              </p>
               <p className="mt-0.5 text-xs">{order.cancellationInfo.reason}</p>
             </div>
           )}
 
           {relatedOrders.length > 0 && (
             <div className="mt-4 rounded-xl border border-green-100 bg-green-50/50 p-4 text-xs">
-              <p className="font-bold text-green-900">
-                Other Supplier Order(s) in Checkout {order.checkoutGroupId}
+              <p className="font-extrabold text-green-900">
+                ఇదే చెకౌట్ లోని ఇతర ఆర్డర్లు • Other Orders in {order.checkoutGroupId}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {relatedOrders.map((rel) => (
                   <Link
                     key={rel._id}
                     to={`/farmer/orders/${rel._id}`}
-                    className="inline-flex items-center gap-2 rounded-lg border border-green-200 bg-white px-3 py-1.5 font-semibold text-slate-800 hover:bg-green-50"
+                    className="inline-flex items-center gap-2 rounded-lg border border-green-200 bg-white px-3 py-1.5 font-bold text-slate-800 hover:bg-green-50"
                   >
                     <span>{rel.orderNumber}</span>
-                    <OrderStatusBadge status={rel.status} />
+                    <OrderStatusBadge status={rel.status} bilingual />
                   </Link>
                 ))}
               </div>
@@ -231,29 +262,29 @@ function FarmerOrderDetailPage() {
         {/* Supplier & Delivery Information */}
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="rounded-2xl border border-green-100 bg-white p-6 shadow-xs">
-            <h2 className="text-base font-bold text-slate-900">
-              Supplier Information
+            <h2 className="text-base font-extrabold text-slate-900">
+              వ్యాపారి వివరాలు • Supplier Information
             </h2>
             <dl className="mt-3 divide-y divide-slate-100 text-sm">
-              <div className="flex justify-between gap-3 py-2">
-                <dt className="text-slate-500">Business Name</dt>
-                <dd className="font-semibold text-slate-900">{supplierName}</dd>
+              <div className="flex justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">వ్యాపారం • Business</dt>
+                <dd className="font-bold text-slate-900">{supplierName}</dd>
               </div>
-              <div className="flex justify-between gap-3 py-2">
-                <dt className="text-slate-500">Contact Person</dt>
-                <dd className="font-semibold text-slate-900">
+              <div className="flex justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">పేరు • Contact</dt>
+                <dd className="font-bold text-slate-900">
                   {order.supplierSnapshot?.fullName || 'N/A'}
                 </dd>
               </div>
-              <div className="flex justify-between gap-3 py-2">
-                <dt className="text-slate-500">Phone</dt>
-                <dd className="font-semibold text-slate-900">
+              <div className="flex justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">ఫోన్ • Phone</dt>
+                <dd className="font-bold text-slate-900">
                   {order.supplierSnapshot?.mobileNumber || 'N/A'}
                 </dd>
               </div>
-              <div className="flex justify-between gap-3 py-2">
-                <dt className="text-slate-500">Location</dt>
-                <dd className="font-semibold text-slate-900">
+              <div className="flex justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">ప్రాంతం • Location</dt>
+                <dd className="font-bold text-slate-900">
                   {[
                     order.supplierSnapshot?.district,
                     order.supplierSnapshot?.state,
@@ -266,11 +297,11 @@ function FarmerOrderDetailPage() {
           </section>
 
           <section className="rounded-2xl border border-green-100 bg-white p-6 shadow-xs">
-            <h2 className="text-base font-bold text-slate-900">
-              Delivery Address Snapshot
+            <h2 className="text-base font-extrabold text-slate-900">
+              డెలివరీ చిరునామా • Delivery Address
             </h2>
             <div className="mt-3 space-y-1 text-sm text-slate-700">
-              <p className="font-bold text-slate-900">
+              <p className="font-extrabold text-slate-900">
                 {addr.recipientName} &bull; {addr.phoneNumber}
               </p>
               <p>
@@ -291,24 +322,24 @@ function FarmerOrderDetailPage() {
 
         {/* Purchased Products */}
         <section className="rounded-2xl border border-green-100 bg-white p-6 shadow-xs">
-          <h2 className="text-base font-bold text-slate-900">
-            Purchased Products
+          <h2 className="text-base font-extrabold text-slate-900">
+            కొన్న సరుకులు • Purchased Products
           </h2>
           <div className="mt-4 overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="text-xs font-semibold uppercase text-slate-500">
+              <thead className="text-xs font-bold uppercase text-slate-600">
                 <tr>
-                  <th className="py-2.5 pr-3">Product</th>
-                  <th className="py-2.5 px-3">Unit Price</th>
-                  <th className="py-2.5 px-3">Qty</th>
-                  <th className="py-2.5 pl-3 text-right">Subtotal</th>
+                  <th className="py-2.5 pr-3">సరుకు • Product</th>
+                  <th className="py-2.5 px-3">ధర • Price</th>
+                  <th className="py-2.5 px-3">సంఖ్య • Qty</th>
+                  <th className="py-2.5 pl-3 text-right">మొత్తం • Subtotal</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {(order.items || []).map((item, idx) => (
                   <tr key={`${item.product}-${idx}`}>
                     <td className="py-3 pr-3">
-                      <p className="font-bold text-slate-900">
+                      <p className="font-extrabold text-slate-900">
                         {item.productName}
                       </p>
                       <p className="text-xs text-slate-500">
@@ -318,10 +349,10 @@ function FarmerOrderDetailPage() {
                     <td className="py-3 px-3 text-slate-700">
                       {formatPrice(item.unitPrice)}
                     </td>
-                    <td className="py-3 px-3 font-semibold text-slate-900">
+                    <td className="py-3 px-3 font-bold text-slate-900">
                       {item.quantity}
                     </td>
-                    <td className="py-3 pl-3 text-right font-bold text-slate-900">
+                    <td className="py-3 pl-3 text-right font-extrabold text-slate-900">
                       {formatPrice(item.itemSubtotal)}
                     </td>
                   </tr>
@@ -334,8 +365,8 @@ function FarmerOrderDetailPage() {
         {/* Status History */}
         {order.statusHistory?.length > 0 && (
           <section className="rounded-2xl border border-green-100 bg-white p-6 shadow-xs">
-            <h2 className="text-base font-bold text-slate-900">
-              Order Activity Timeline
+            <h2 className="text-base font-extrabold text-slate-900">
+              ఆర్డర్ చరిత్ర • Order Timeline
             </h2>
             <ul className="mt-3 divide-y divide-slate-100 text-xs">
               {order.statusHistory.map((entry, idx) => (
@@ -344,7 +375,7 @@ function FarmerOrderDetailPage() {
                   className="flex flex-wrap items-center justify-between gap-2 py-2.5"
                 >
                   <div className="flex items-center gap-2.5">
-                    <OrderStatusBadge status={entry.status} />
+                    <OrderStatusBadge status={entry.status} bilingual />
                     <span className="text-slate-700">{entry.note}</span>
                   </div>
                   <span className="text-slate-500">

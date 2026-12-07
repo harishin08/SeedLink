@@ -22,15 +22,15 @@ function FilterSidebar({
       className="rounded-2xl border border-green-100 bg-white p-5 shadow-xs"
     >
       <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800">
-          Filter Products
+        <h2 className="text-sm font-extrabold text-slate-900">
+          సరుకులను వడపోయండి • Filter
         </h2>
         <button
           type="button"
           onClick={onClearFilters}
-          className="text-xs font-semibold text-green-700 hover:underline cursor-pointer"
+          className="min-h-[36px] rounded-lg px-2 text-xs font-bold text-green-700 hover:bg-green-50 cursor-pointer"
         >
-          Clear All
+          అన్నీ తీసేయండి • Clear
         </button>
       </div>
 
@@ -38,22 +38,26 @@ function FilterSidebar({
         {/* Top-level category (hidden/disabled if locked by /seeds or /fertilizers route) */}
         {!lockedCategory && (
           <div>
-            <p className="font-semibold text-slate-700">Category</p>
+            <p className="font-bold text-slate-800">వర్గం • Category</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              {['', 'Seeds', 'Fertilizers'].map((cat) => (
+              {[
+                { val: '', label: 'అన్నీ • All' },
+                { val: 'Seeds', label: 'విత్తనాలు • Seeds' },
+                { val: 'Fertilizers', label: 'ఎరువులు • Fertilizers' },
+              ].map((cat) => (
                 <button
-                  key={cat || 'all'}
+                  key={cat.val || 'all'}
                   type="button"
                   onClick={() =>
-                    onFilterChange({ category: cat, subCategory: '' })
+                    onFilterChange({ category: cat.val, subCategory: '' })
                   }
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                    filters.category === cat
+                  className={`min-h-[42px] rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer ${
+                    filters.category === cat.val
                       ? 'border-green-700 bg-green-700 text-white'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-green-50'
+                      : 'border-slate-200 bg-white text-slate-800 hover:bg-green-50'
                   }`}
                 >
-                  {cat || 'All'}
+                  {cat.label}
                 </button>
               ))}
             </div>

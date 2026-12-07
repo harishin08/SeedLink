@@ -1,5 +1,6 @@
 import LoadingSpinner from './LoadingSpinner';
 import ProductCard from './ProductCard';
+import { FARMER_VISUALS } from '../utils/farmerVisuals';
 
 /**
  * Responsive product card grid with loading and empty-results handling.
@@ -22,23 +23,13 @@ function ProductGrid({
 
   if (!products.length) {
     return (
-      <div className="rounded-2xl border border-dashed border-green-200 bg-white p-10 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-50 text-green-700">
-          <svg
-            className="h-6 w-6"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth="1.8"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-4a2 2 0 00-2 2v1a1 1 0 01-1 1h-2a1 1 0 01-1-1v-1a2 2 0 00-2-2H4"
-            />
-          </svg>
-        </div>
-        <h3 className="mt-3 text-base font-bold text-slate-900">{emptyTitle}</h3>
+      <div className="rounded-2xl border border-dashed border-green-200 bg-white p-8 text-center">
+        <img
+          src={FARMER_VISUALS.buyProducts.src}
+          alt={FARMER_VISUALS.buyProducts.alt}
+          className="mx-auto h-24 w-36 rounded-2xl border border-green-100 object-cover shadow-xs"
+        />
+        <h3 className="mt-4 text-base font-bold text-slate-900">{emptyTitle}</h3>
         <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600">
           {emptyMessage}
         </p>

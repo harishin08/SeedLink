@@ -5,11 +5,13 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import Notification from '../components/Notification';
 import Pagination from '../components/Pagination';
 import PaymentStatusBadge from '../components/PaymentStatusBadge';
+import { PageVoiceBanner } from '../components/TeluguVoiceButton';
 import { getInvoiceDownloadUrl, getInvoices } from '../services/api';
+import { FARMER_VISUALS } from '../utils/farmerVisuals';
 import { formatDate, formatPrice } from '../utils/productHelpers';
 
 /**
- * Farmer Invoices Page (/farmer/invoices) with printable preview and PDF download.
+ * Bilingual Farmer Invoices Page (/farmer/invoices) with printable preview and PDF download.
  */
 function FarmerInvoicesPage() {
   const [searchInput, setSearchInput] = useState('');
@@ -50,24 +52,40 @@ function FarmerInvoicesPage() {
   return (
     <FarmerLayout>
       <div className="space-y-6">
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-green-100 bg-white p-6 shadow-xs">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-green-700">
-              Order Bills &amp; Receipts
-            </span>
-            <h1 className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-              My Invoices
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              View or download PDF invoices for every supplier order.
-            </p>
+        <PageVoiceBanner
+          speechId="invoices-guide"
+          titleTe="మీ బిల్లులు మరియు రసీదులు ఎలా డౌన్‌లోడ్ చేయాలో వినండి"
+          titleEn="Listen to Invoice & Bill Guide in Telugu"
+          voiceText="ఇక్కడ మీ ప్రతి ఆర్డర్ బిల్లు ఉంటుంది. బిల్లు వివరాలు చూడటానికి వివరాలు బటన్ నొక్కండి. ఫోన్ లో సేవ్ చేసుకోవడానికి పిడిఎఫ్ డౌన్‌లోడ్ బటన్ నొక్కండి."
+        />
+
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-green-100 bg-white p-6 shadow-xs">
+          <div className="flex items-center gap-3.5">
+            <img
+              src={FARMER_VISUALS.invoices.src}
+              alt={FARMER_VISUALS.invoices.alt}
+              className="h-14 w-20 shrink-0 rounded-2xl border border-green-200 object-cover"
+            />
+            <div>
+              <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
+                బిల్లులు &amp; రసీదులు • My Invoices
+              </h1>
+              <p className="mt-0.5 text-sm font-medium text-slate-600">
+                ప్రతి ఆర్డర్ యొక్క బిల్లును చూడండి మరియు PDF గా డౌన్‌లోడ్ చేయండి.
+              </p>
+            </div>
           </div>
 
           <Link
             to="/farmer/orders"
-            className="rounded-xl bg-green-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-green-800"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-green-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-green-800"
           >
-            View My Orders
+            <img
+              src={FARMER_VISUALS.myOrders.src}
+              alt={FARMER_VISUALS.myOrders.alt}
+              className="h-5 w-7 rounded object-cover border border-white/60"
+            />
+            <span>నా ఆర్డర్లు • My Orders</span>
           </Link>
         </section>
 
@@ -86,29 +104,34 @@ function FarmerInvoicesPage() {
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search by order number or checkout ID..."
-              className="min-w-[220px] flex-1 rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:border-green-600 focus:outline-none"
+              placeholder="ఆర్డర్ నంబర్ తో వెతకండి • Search by order number..."
+              className="min-h-[46px] min-w-[220px] flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-green-600 focus:outline-none"
             />
             <button
               type="submit"
-              className="rounded-xl bg-green-700 px-4 py-2 text-xs font-semibold text-white hover:bg-green-800 cursor-pointer"
+              className="min-h-[46px] rounded-xl bg-green-700 px-5 py-2 text-xs font-extrabold text-white hover:bg-green-800 cursor-pointer"
             >
-              Search
+              వెతకండి • Search
             </button>
           </form>
         </section>
 
         {loading ? (
           <div className="flex min-h-[240px] items-center justify-center rounded-2xl border border-green-100 bg-white">
-            <LoadingSpinner label="Loading invoices..." />
+            <LoadingSpinner label="బిల్లులు లోడ్ అవుతున్నాయి... Loading invoices..." />
           </div>
         ) : invoices.length === 0 ? (
-          <section className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center">
-            <h2 className="text-lg font-bold text-slate-900">
-              No Invoices Found
+          <section className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-10 text-center">
+            <img
+              src={FARMER_VISUALS.invoices.src}
+              alt={FARMER_VISUALS.invoices.alt}
+              className="mx-auto h-28 w-40 rounded-2xl border border-green-200 object-cover"
+            />
+            <h2 className="mt-3 text-lg font-extrabold text-slate-900">
+              బిల్లులు లేవు • No Invoices Found
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Invoices are generated automatically when you place an order.
+              మీరు ఆర్డర్ చేసినప్పుడు బిల్లులు ఆటోమేటిక్ గా తయారవుతాయి.
             </p>
           </section>
         ) : (
@@ -117,23 +140,23 @@ function FarmerInvoicesPage() {
               {invoices.map((inv) => (
                 <article
                   key={inv._id}
-                  className="flex flex-col justify-between gap-4 rounded-2xl border border-green-100 bg-white p-5 shadow-xs"
+                  className="flex flex-col justify-between gap-4 rounded-2xl border-2 border-green-100 bg-white p-5 shadow-xs"
                 >
                   <div>
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <p className="text-xs font-bold uppercase text-green-700">
+                        <p className="text-xs font-extrabold uppercase text-green-700">
                           {inv.invoiceNumber}
                         </p>
                         <h2 className="mt-0.5 text-lg font-extrabold text-slate-900">
                           Order {inv.orderNumber}
                         </h2>
                       </div>
-                      <PaymentStatusBadge status={inv.paymentStatus} />
+                      <PaymentStatusBadge status={inv.paymentStatus} bilingual />
                     </div>
 
-                    <p className="mt-1 text-xs text-slate-600">
-                      Supplier:{' '}
+                    <p className="mt-1.5 text-xs font-medium text-slate-600">
+                      వ్యాపారి • Supplier:{' '}
                       <strong className="text-slate-900">
                         {inv.supplierDetails?.businessName ||
                           inv.supplierDetails?.fullName ||
@@ -141,15 +164,15 @@ function FarmerInvoicesPage() {
                       </strong>
                     </p>
                     <p className="text-xs text-slate-500">
-                      Date: {formatDate(inv.invoiceDate)} &bull; Method:{' '}
+                      తేదీ • {formatDate(inv.invoiceDate)} &bull;{' '}
                       {inv.paymentMethod === 'razorpay'
-                        ? 'Razorpay Online'
-                        : 'Cash on Delivery'}
+                        ? 'ఆన్‌లైన్ • Razorpay'
+                        : 'నగదు • Cash on Delivery'}
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-                    <span className="text-xl font-extrabold text-green-800">
+                    <span className="text-xl font-extrabold text-green-900">
                       {formatPrice(inv.finalAmount)}
                     </span>
 
@@ -157,17 +180,17 @@ function FarmerInvoicesPage() {
                       <button
                         type="button"
                         onClick={() => setPreviewInvoice(inv)}
-                        className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        className="min-h-[42px] rounded-xl border-2 border-green-700 bg-white px-3.5 py-2 text-xs font-extrabold text-green-800 hover:bg-green-50 cursor-pointer"
                       >
-                        View Details
+                        వివరాలు • View Details
                       </button>
                       <a
                         href={getInvoiceDownloadUrl(inv.order)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="rounded-xl bg-green-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-green-800"
+                        className="inline-flex min-h-[42px] items-center rounded-xl bg-green-700 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-green-800"
                       >
-                        Download PDF
+                        డౌన్‌లోడ్ • Download PDF
                       </a>
                     </div>
                   </div>
@@ -196,8 +219,8 @@ function FarmerInvoicesPage() {
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
-                <p className="text-xs font-bold uppercase text-green-700">
-                  SeedLink Invoice {previewInvoice.invoiceNumber}
+                <p className="text-xs font-extrabold uppercase text-green-700">
+                  SeedLink బిల్లు • Invoice {previewInvoice.invoiceNumber}
                 </p>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   Order {previewInvoice.orderNumber}
@@ -206,16 +229,18 @@ function FarmerInvoicesPage() {
               <button
                 type="button"
                 onClick={() => setPreviewInvoice(null)}
-                className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                className="min-h-[38px] rounded-lg border border-slate-300 px-3 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
-                Close
+                మూసివేయండి • Close
               </button>
             </div>
 
             <div className="mt-4 grid gap-4 text-xs sm:grid-cols-2">
               <div className="rounded-xl bg-slate-50 p-3.5">
-                <p className="font-bold uppercase text-slate-500">Billed To</p>
-                <p className="mt-1 font-bold text-slate-900">
+                <p className="font-extrabold uppercase text-slate-500">
+                  కొనుగోలుదారు • Billed To
+                </p>
+                <p className="mt-1 font-extrabold text-slate-900">
                   {previewInvoice.farmerDetails?.fullName}
                 </p>
                 <p className="text-slate-600">
@@ -226,10 +251,10 @@ function FarmerInvoicesPage() {
                 </p>
               </div>
               <div className="rounded-xl bg-slate-50 p-3.5">
-                <p className="font-bold uppercase text-slate-500">
-                  Sold By (Supplier)
+                <p className="font-extrabold uppercase text-slate-500">
+                  వ్యాపారి • Sold By
                 </p>
-                <p className="mt-1 font-bold text-slate-900">
+                <p className="mt-1 font-extrabold text-slate-900">
                   {previewInvoice.supplierDetails?.businessName}
                 </p>
                 <p className="text-slate-600">
@@ -246,23 +271,23 @@ function FarmerInvoicesPage() {
 
             <div className="mt-4 overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-                <thead className="bg-green-50 font-bold text-green-900">
+                <thead className="bg-green-50 font-extrabold text-green-900">
                   <tr>
-                    <th className="px-3 py-2">Product</th>
-                    <th className="px-3 py-2">Qty</th>
-                    <th className="px-3 py-2">Unit Price</th>
-                    <th className="px-3 py-2 text-right">Subtotal</th>
+                    <th className="px-3 py-2">సరుకు • Product</th>
+                    <th className="px-3 py-2">సంఖ్య • Qty</th>
+                    <th className="px-3 py-2">ధర • Price</th>
+                    <th className="px-3 py-2 text-right">మొత్తం • Total</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {(previewInvoice.items || []).map((it, idx) => (
                     <tr key={`${it.productName}-${idx}`}>
-                      <td className="px-3 py-2 font-semibold text-slate-900">
+                      <td className="px-3 py-2 font-bold text-slate-900">
                         {it.productName} ({it.packageSize} {it.unit})
                       </td>
                       <td className="px-3 py-2">{it.quantity}</td>
                       <td className="px-3 py-2">{formatPrice(it.unitPrice)}</td>
-                      <td className="px-3 py-2 text-right font-bold">
+                      <td className="px-3 py-2 text-right font-extrabold">
                         {formatPrice(it.itemSubtotal)}
                       </td>
                     </tr>
@@ -273,19 +298,21 @@ function FarmerInvoicesPage() {
 
             <div className="mt-4 space-y-1 border-t border-slate-100 pt-3 text-xs">
               <div className="flex justify-between">
-                <span className="text-slate-600">Subtotal</span>
-                <span className="font-semibold">
+                <span className="text-slate-600">ఉప మొత్తం • Subtotal</span>
+                <span className="font-bold">
                   {formatPrice(previewInvoice.subtotal)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">Delivery Charges</span>
-                <span className="font-semibold">
+                <span className="text-slate-600">
+                  డెలివరీ ఛార్జీలు • Delivery Charges
+                </span>
+                <span className="font-bold">
                   {formatPrice(previewInvoice.deliveryCharges)}
                 </span>
               </div>
-              <div className="flex justify-between text-base font-extrabold text-green-800 pt-1">
-                <span>Final Amount</span>
+              <div className="flex justify-between pt-1 text-base font-extrabold text-green-900">
+                <span>తుది మొత్తం • Final Amount</span>
                 <span>{formatPrice(previewInvoice.finalAmount)}</span>
               </div>
             </div>
@@ -295,9 +322,9 @@ function FarmerInvoicesPage() {
                 href={getInvoiceDownloadUrl(previewInvoice.order)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-xl bg-green-700 px-4 py-2 text-xs font-semibold text-white hover:bg-green-800"
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-green-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-green-800"
               >
-                Download PDF Invoice
+                PDF డౌన్‌లోడ్ • Download PDF Invoice
               </a>
             </div>
           </div>
