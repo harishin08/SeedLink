@@ -71,6 +71,7 @@ const auditTrailSchema = new mongoose.Schema(
       enum: [
         'submitted',
         'updated_minor',
+        'stock_updated',
         'edited_reapproval_required',
         'approved',
         'rejected',
@@ -183,6 +184,18 @@ const productSchema = new mongoose.Schema(
     expiryDate: {
       type: Date,
       default: null,
+    },
+    certificationNumber: {
+      type: String,
+      trim: true,
+      maxlength: [100, 'Certification number cannot exceed 100 characters'],
+      default: '',
+    },
+    certificationBody: {
+      type: String,
+      trim: true,
+      maxlength: [150, 'Certification body cannot exceed 150 characters'],
+      default: '',
     },
     usageInstructions: {
       type: String,

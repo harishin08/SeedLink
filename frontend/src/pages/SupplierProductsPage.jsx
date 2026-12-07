@@ -5,18 +5,19 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import Notification from '../components/Notification';
 import Pagination from '../components/Pagination';
 import ConfirmModal from '../components/ConfirmModal';
+import ProductStatusBadge from '../components/ProductStatusBadge';
+import SupplierProductCard from '../components/SupplierProductCard';
 import { useAuth } from '../context/AuthContext';
-import { deleteSupplierProduct, getSupplierProducts } from '../services/api';
+import {
+  deleteSupplierProduct,
+  getSupplierProducts,
+  updateSupplierProductStock,
+} from '../services/api';
 import { formatDate, formatPrice } from '../utils/productHelpers';
 
-const STATUS_STYLES = {
-  approved: 'bg-green-100 text-green-800',
-  pending: 'bg-amber-100 text-amber-800',
-  rejected: 'bg-red-100 text-red-800',
-};
-
 /**
- * Supplier My Products page (/supplier/products) with search, filters, and CRUD actions.
+ * Supplier My Products page (/supplier/products) with search, filters, sorting,
+ * quick stock update, card/table view, and CRUD actions.
  */
 function SupplierProductsPage() {
   const { user } = useAuth();
@@ -33,9 +34,13 @@ function SupplierProductsPage() {
     q: '',
     category: '',
     verificationStatus: '',
+    sort: 'newest',
     page: 1,
   });
   const [searchInput, setSearchInput] = useState('');
+  const [viewMode, setViewMode] = useState('table');
+  const [stockDrafts, setStockDrafts] = useState({});
+  const [updatingStockId, setUpdatingStockId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notification, setNotification] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -45,7 +50,13 @@ function SupplierProductsPage() {
     setLoading(true);
     try {
       const res = await getSupplierProducts({ ...filters, limit: 10 });
-      setProducts(res.products || []);
+      const list = res.products || [];
+      setProducts(list);
+      setStockDrafts(
+        Object.fromEntries(
+          list.map((p) => [p._id, String(p.stockQuantity ?? 0)])
+        )
+      );
       setPagination(
         res.pagination || { total: 0, page: 1, limit: 10, totalPages: 1 }
       );
@@ -63,6 +74,34 @@ function SupplierProductsPage() {
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     setFilters((prev) => ({ ...prev, q: searchInput.trim(), page: 1 }));
+  };
+
+  const handleUpdateStock = async (productId, rawValue) => {
+    const qty = Number(rawValue);
+    if (
+      rawValue === '' ||
+      Number.isNaN(qty) ||
+      !Number.isInteger(qty) ||
+      qty < 0
+    ) {
+      setNotification({
+        type: 'error',
+        text: 'Stock quantity must be a whole number (0 or more).',
+      });
+      return;
+    }
+
+    setUpdatingStockId(productId);
+    setNotification(null);
+    try {
+      const res = await updateSupplierProductStock(productId, qty);
+      setNotification({ type: 'success', text: res.message });
+      await loadProducts();
+    } catch (err) {
+      setNotification({ type: 'error', text: err.message });
+    } finally {
+      setUpdatingStockId(null);
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -95,14 +134,41 @@ function SupplierProductsPage() {
             </p>
           </div>
 
-          {isApprovedSupplier && (
-            <Link
-              to="/supplier/products/add"
-              className="rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-800"
-            >
-              + Add New Product
-            </Link>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                  viewMode === 'table'
+                    ? 'bg-white text-green-800 shadow-xs'
+                    : 'text-slate-600'
+                }`}
+              >
+                Table
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('cards')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                  viewMode === 'cards'
+                    ? 'bg-white text-green-800 shadow-xs'
+                    : 'text-slate-600'
+                }`}
+              >
+                Cards
+              </button>
+            </div>
+
+            {isApprovedSupplier && (
+              <Link
+                to="/supplier/products/add"
+                className="rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-800"
+              >
+                + Add New Product
+              </Link>
+            )}
+          </div>
         </section>
 
         {notification && (
@@ -113,8 +179,8 @@ function SupplierProductsPage() {
           />
         )}
 
-        {/* Search & Filters */}
-        <section className="flex flex-col gap-3 rounded-2xl border border-green-100 bg-white p-4 shadow-xs sm:flex-row sm:items-center">
+        {/* Search, Filters & Sort */}
+        <section className="flex flex-col gap-3 rounded-2xl border border-green-100 bg-white p-4 shadow-xs lg:flex-row lg:items-center">
           <form onSubmit={handleSearchSubmit} className="flex flex-1 gap-2">
             <input
               type="text"
@@ -144,7 +210,7 @@ function SupplierProductsPage() {
               }
               className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
             >
-              <option value="">All Types</option>
+              <option value="">All Categories</option>
               <option value="Seeds">Seeds</option>
               <option value="Fertilizers">Fertilizers</option>
             </select>
@@ -166,6 +232,24 @@ function SupplierProductsPage() {
               <option value="pending">Pending</option>
               <option value="rejected">Rejected</option>
             </select>
+
+            <select
+              aria-label="Sort products"
+              value={filters.sort}
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  sort: e.target.value,
+                  page: 1,
+                }))
+              }
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+            >
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+            </select>
           </div>
         </section>
 
@@ -186,118 +270,154 @@ function SupplierProductsPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto rounded-2xl border border-green-100 bg-white shadow-xs">
-              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="bg-green-50/70 text-xs font-bold uppercase tracking-wider text-slate-700">
-                  <tr>
-                    <th className="px-4 py-3.5">Product</th>
-                    <th className="px-4 py-3.5">Category</th>
-                    <th className="px-4 py-3.5">Price</th>
-                    <th className="px-4 py-3.5">Quantity</th>
-                    <th className="px-4 py-3.5">Approval Status</th>
-                    <th className="px-4 py-3.5">Created</th>
-                    <th className="px-4 py-3.5 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {products.map((product) => (
-                    <tr key={product._id} className="hover:bg-slate-50/60">
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-green-100 bg-green-50">
-                            {product.images?.[0] ? (
-                              <img
-                                src={product.images[0]}
-                                alt={product.name}
-                                className="h-full w-full object-cover"
+            {viewMode === 'cards' ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                {products.map((product) => (
+                  <SupplierProductCard
+                    key={product._id}
+                    product={product}
+                    isApprovedSupplier={isApprovedSupplier}
+                    updatingStock={updatingStockId === product._id}
+                    onUpdateStock={handleUpdateStock}
+                    onDelete={setDeleteTarget}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-2xl border border-green-100 bg-white shadow-xs">
+                <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+                  <thead className="bg-green-50/70 text-xs font-bold uppercase tracking-wider text-slate-700">
+                    <tr>
+                      <th className="px-4 py-3.5">Product</th>
+                      <th className="px-4 py-3.5">Category</th>
+                      <th className="px-4 py-3.5">Price</th>
+                      <th className="px-4 py-3.5">Stock</th>
+                      <th className="px-4 py-3.5">Approval Status</th>
+                      <th className="px-4 py-3.5">Created</th>
+                      <th className="px-4 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {products.map((product) => (
+                      <tr key={product._id} className="hover:bg-slate-50/60">
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-green-100 bg-green-50">
+                              {product.images?.[0] ? (
+                                <img
+                                  src={product.images[0]}
+                                  alt={product.name}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-[10px] font-bold text-green-700">
+                                  {product.category}
+                                </div>
+                              )}
+                            </div>
+                            <div>
+                              <p className="font-bold text-slate-900">
+                                {product.name}
+                              </p>
+                              <p className="text-xs text-slate-500">
+                                {product.brand} &bull; {product.packageSize}{' '}
+                                {product.unit}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5 text-slate-700">
+                          {product.subCategory}
+                        </td>
+
+                        <td className="px-4 py-3.5 font-semibold text-slate-900">
+                          {formatPrice(product.price)}
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          {isApprovedSupplier ? (
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="number"
+                                min="0"
+                                step="1"
+                                aria-label={`Stock for ${product.name}`}
+                                value={stockDrafts[product._id] ?? '0'}
+                                onChange={(e) =>
+                                  setStockDrafts((prev) => ({
+                                    ...prev,
+                                    [product._id]: e.target.value,
+                                  }))
+                                }
+                                className="w-16 rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-800 focus:border-green-600 focus:outline-none"
                               />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-[10px] font-bold text-green-700">
-                                {product.category}
-                              </div>
-                            )}
-                          </div>
-                          <div>
-                            <p className="font-bold text-slate-900">
-                              {product.name}
-                            </p>
-                            <p className="text-xs text-slate-500">
-                              {product.brand} &bull; {product.packageSize}{' '}
-                              {product.unit}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3.5 text-slate-700">
-                        {product.subCategory}
-                      </td>
-
-                      <td className="px-4 py-3.5 font-semibold text-slate-900">
-                        {formatPrice(product.price)}
-                      </td>
-
-                      <td className="px-4 py-3.5">
-                        <span
-                          className={`font-semibold ${
-                            product.stockQuantity === 0
-                              ? 'text-red-600'
-                              : product.stockQuantity <= 10
-                              ? 'text-amber-700'
-                              : 'text-slate-800'
-                          }`}
-                        >
-                          {product.stockQuantity}
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-3.5">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                            STATUS_STYLES[product.verificationStatus] ||
-                            STATUS_STYLES.pending
-                          }`}
-                        >
-                          {product.verificationStatus}
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-3.5 text-xs text-slate-500">
-                        {formatDate(product.createdAt)}
-                      </td>
-
-                      <td className="px-4 py-3.5 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <Link
-                            to={`/supplier/products/${product._id}`}
-                            className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                          >
-                            View
-                          </Link>
-                          {isApprovedSupplier && (
-                            <>
-                              <Link
-                                to={`/supplier/products/${product._id}/edit`}
-                                className="rounded-lg border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-800 hover:bg-green-100"
-                              >
-                                Edit
-                              </Link>
                               <button
                                 type="button"
-                                onClick={() => setDeleteTarget(product)}
-                                className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+                                disabled={updatingStockId === product._id}
+                                onClick={() =>
+                                  handleUpdateStock(
+                                    product._id,
+                                    stockDrafts[product._id]
+                                  )
+                                }
+                                className="rounded-lg border border-green-700 px-2 py-1 text-[11px] font-semibold text-green-700 hover:bg-green-50 disabled:opacity-50 cursor-pointer"
                               >
-                                Delete
+                                {updatingStockId === product._id
+                                  ? '...'
+                                  : 'Save'}
                               </button>
-                            </>
+                            </div>
+                          ) : (
+                            <span className="font-semibold text-slate-800">
+                              {product.stockQuantity}
+                            </span>
                           )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          <ProductStatusBadge
+                            status={product.verificationStatus}
+                          />
+                        </td>
+
+                        <td className="px-4 py-3.5 text-xs text-slate-500">
+                          {formatDate(product.createdAt)}
+                        </td>
+
+                        <td className="px-4 py-3.5 text-right">
+                          <div className="inline-flex items-center gap-2">
+                            <Link
+                              to={`/supplier/products/${product._id}`}
+                              className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              View
+                            </Link>
+                            {isApprovedSupplier && (
+                              <>
+                                <Link
+                                  to={`/supplier/products/${product._id}/edit`}
+                                  className="rounded-lg border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-800 hover:bg-green-100"
+                                >
+                                  Edit
+                                </Link>
+                                <button
+                                  type="button"
+                                  onClick={() => setDeleteTarget(product)}
+                                  className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             <Pagination
               page={pagination.page}

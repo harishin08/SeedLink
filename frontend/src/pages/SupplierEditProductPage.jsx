@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import SupplierLayout from '../components/SupplierLayout';
-import ProductForm from '../components/ProductForm';
+import EditProductForm from '../components/EditProductForm';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Notification from '../components/Notification';
 import {
@@ -91,11 +91,10 @@ function SupplierEditProductPage() {
           />
         ) : (
           <section className="rounded-2xl border border-green-100 bg-white p-6 shadow-xs">
-            <ProductForm
-              initialProduct={product}
+            <EditProductForm
+              product={product}
               onSubmit={handleSubmit}
               submitting={submitting}
-              submitLabel="Save Product Changes"
               serverError={serverError}
             />
           </section>

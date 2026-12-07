@@ -4,18 +4,29 @@ import DashboardLayout from '../components/DashboardLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Notification from '../components/Notification';
 import { useAuth } from '../context/AuthContext';
+import ProductStatusBadge from '../components/ProductStatusBadge';
 import {
   getAdminDashboardStats,
+  getAdminProducts,
   updateSupplierApprovalStatus,
 } from '../services/api';
+import { formatPrice, getSupplierName } from '../utils/productHelpers';
 
 /**
- * Protected Admin Dashboard (/admin/dashboard) showing real MongoDB counts and supplier approval controls.
+ * Protected Admin Dashboard (/admin/dashboard) showing real MongoDB counts,
+ * pending supplier approvals, and product verification summary.
  */
 function AdminDashboardPage() {
   const { user } = useAuth();
   const [stats, setStats] = useState(null);
   const [pendingSuppliers, setPendingSuppliers] = useState([]);
+  const [productCounts, setProductCounts] = useState({
+    total: 0,
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+  });
+  const [pendingProducts, setPendingProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [notification, setNotification] = useState(null);
@@ -23,9 +34,16 @@ function AdminDashboardPage() {
   const loadDashboardData = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await getAdminDashboardStats();
+      const [data, prodRes] = await Promise.all([
+        getAdminDashboardStats(),
+        getAdminProducts({ verificationStatus: 'pending', limit: 5 }),
+      ]);
       setStats(data.stats);
       setPendingSuppliers(data.pendingSupplierAccounts || []);
+      setProductCounts(
+        prodRes.counts || { total: 0, pending: 0, approved: 0, rejected: 0 }
+      );
+      setPendingProducts(prodRes.products || []);
     } catch (err) {
       setNotification({ type: 'error', text: err.message });
     } finally {
@@ -198,19 +216,99 @@ function AdminDashboardPage() {
               )}
             </section>
 
-            {/* User Management Placeholder */}
-            <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-6">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Upcoming Admin Module
-              </span>
-              <h2 className="mt-1 text-lg font-bold text-slate-900">
-                Full User &amp; Product Verification Directory
-              </h2>
-              <p className="mt-2 text-sm text-slate-600">
-                Full user management filtering, product batch verification, and
-                platform order oversight will be added in upcoming development
-                phases.
-              </p>
+            {/* Product Verification Section */}
+            <section className="rounded-2xl border border-green-100 bg-white p-6 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-green-700">
+                    Product Verification
+                  </span>
+                  <h2 className="mt-1 text-lg font-bold text-slate-900">
+                    Catalog Verification Queue
+                  </h2>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    to="/admin/products/pending"
+                    className="rounded-xl bg-green-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-green-800"
+                  >
+                    Review Pending ({productCounts.pending})
+                  </Link>
+                  <Link
+                    to="/admin/products"
+                    className="rounded-xl border border-green-700 px-3.5 py-2 text-xs font-semibold text-green-700 hover:bg-green-50"
+                  >
+                    All Products ({productCounts.total})
+                  </Link>
+                </div>
+              </div>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-4">
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <p className="text-[11px] font-semibold uppercase text-slate-500">
+                    Total Products
+                  </p>
+                  <p className="mt-1 text-xl font-extrabold text-slate-900">
+                    {productCounts.total}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-amber-50 p-3">
+                  <p className="text-[11px] font-semibold uppercase text-amber-700">
+                    Pending Review
+                  </p>
+                  <p className="mt-1 text-xl font-extrabold text-amber-800">
+                    {productCounts.pending}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-green-50 p-3">
+                  <p className="text-[11px] font-semibold uppercase text-green-700">
+                    Approved
+                  </p>
+                  <p className="mt-1 text-xl font-extrabold text-green-800">
+                    {productCounts.approved}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-red-50 p-3">
+                  <p className="text-[11px] font-semibold uppercase text-red-700">
+                    Rejected
+                  </p>
+                  <p className="mt-1 text-xl font-extrabold text-red-800">
+                    {productCounts.rejected}
+                  </p>
+                </div>
+              </div>
+
+              {pendingProducts.length === 0 ? (
+                <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+                  No pending products awaiting verification right now.
+                </p>
+              ) : (
+                <div className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-200">
+                  {pendingProducts.map((prod) => (
+                    <div
+                      key={prod._id}
+                      className="flex flex-wrap items-center justify-between gap-3 p-3.5 text-sm"
+                    >
+                      <div>
+                        <p className="font-bold text-slate-900">{prod.name}</p>
+                        <p className="text-xs text-slate-500">
+                          {getSupplierName(prod.supplier)} &bull;{' '}
+                          {prod.subCategory} &bull; {formatPrice(prod.price)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <ProductStatusBadge status={prod.verificationStatus} />
+                        <Link
+                          to="/admin/products/pending"
+                          className="rounded-lg border border-green-700 px-3 py-1 text-xs font-semibold text-green-700 hover:bg-green-50"
+                        >
+                          Verify
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
           </>
         )}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import SupplierLayout from '../components/SupplierLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Notification from '../components/Notification';
+import ProductStatusBadge from '../components/ProductStatusBadge';
 import { useAuth } from '../context/AuthContext';
 import { getSupplierDashboard } from '../services/api';
 import { formatDate, formatPrice } from '../utils/productHelpers';
@@ -70,13 +71,14 @@ function SupplierDashboardPage() {
     ACCOUNT_STATUS_BANNER[accountStatus] || ACCOUNT_STATUS_BANNER.pending;
   const stats = dashboard?.stats || {};
   const recentProducts = dashboard?.recentProducts || [];
+  const recentActivity = dashboard?.recentActivity || [];
 
   const statCards = [
     { label: 'Total Products', value: stats.totalProducts ?? 0, tone: 'text-slate-900' },
     { label: 'Approved Products', value: stats.approvedProducts ?? 0, tone: 'text-green-700' },
     { label: 'Pending Approval', value: stats.pendingProducts ?? 0, tone: 'text-amber-700' },
     { label: 'Rejected Products', value: stats.rejectedProducts ?? 0, tone: 'text-red-700' },
-    { label: 'Low Stock (1–10)', value: stats.lowStockProducts ?? 0, tone: 'text-amber-700' },
+    { label: 'Total Stock', value: stats.totalStock ?? 0, tone: 'text-green-800' },
     { label: 'Out of Stock', value: stats.outOfStockProducts ?? 0, tone: 'text-red-700' },
   ];
 
@@ -100,6 +102,12 @@ function SupplierDashboardPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to="/supplier/profile"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Supplier Profile
+              </Link>
               <Link
                 to="/supplier/products"
                 className="rounded-xl border border-green-700 bg-white px-4 py-2 text-xs font-semibold text-green-700 hover:bg-green-50"
@@ -217,14 +225,7 @@ function SupplierDashboardPage() {
                               {item.stockQuantity}
                             </td>
                             <td className="py-3 px-3">
-                              <span
-                                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                                  PRODUCT_STATUS_BADGE[item.verificationStatus] ||
-                                  PRODUCT_STATUS_BADGE.pending
-                                }`}
-                              >
-                                {item.verificationStatus}
-                              </span>
+                              <ProductStatusBadge status={item.verificationStatus} />
                             </td>
                             <td className="py-3 pl-3 text-xs text-slate-500">
                               {formatDate(item.createdAt)}
@@ -278,6 +279,45 @@ function SupplierDashboardPage() {
                 </dl>
               </section>
             </div>
+
+            {/* Recent Product Activity */}
+            <section className="rounded-2xl border border-green-100 bg-white p-6 shadow-xs">
+              <h2 className="text-lg font-bold text-slate-900">
+                Recent Product Activity
+              </h2>
+              {recentActivity.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-500">
+                  No recent submission or verification activity recorded yet.
+                </p>
+              ) : (
+                <ul className="mt-4 divide-y divide-slate-100 text-sm">
+                  {recentActivity.map((act, idx) => (
+                    <li
+                      key={`${act.productId}-${act.timestamp}-${idx}`}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                    >
+                      <div>
+                        <Link
+                          to={`/supplier/products/${act.productId}`}
+                          className="font-semibold text-slate-900 hover:text-green-700"
+                        >
+                          {act.productName}
+                        </Link>{' '}
+                        <span className="text-xs font-semibold uppercase text-green-700">
+                          [{act.action.replace(/_/g, ' ')}]
+                        </span>{' '}
+                        <span className="text-xs text-slate-600">
+                          — {act.note}
+                        </span>
+                      </div>
+                      <span className="text-xs text-slate-500">
+                        {formatDate(act.timestamp)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           </>
         )}
       </div>

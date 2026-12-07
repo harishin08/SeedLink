@@ -4,6 +4,10 @@ import DashboardLayout from '../components/DashboardLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Notification from '../components/Notification';
 import Pagination from '../components/Pagination';
+import ProductVerificationTable from '../components/ProductVerificationTable';
+import ProductApprovalModal from '../components/ProductApprovalModal';
+import ProductRejectionModal from '../components/ProductRejectionModal';
+import ProductStatusBadge from '../components/ProductStatusBadge';
 import {
   approveAdminProduct,
   getAdminProductById,
@@ -12,17 +16,11 @@ import {
 } from '../services/api';
 import { formatDate, formatPrice, getSupplierName } from '../utils/productHelpers';
 
-const STATUS_BADGES = {
-  pending: 'bg-amber-100 text-amber-800',
-  approved: 'bg-green-100 text-green-800',
-  rejected: 'bg-red-100 text-red-800',
-};
-
 /**
- * Admin Product Approval & Moderation page (/admin/products).
+ * Admin Product Verification & Moderation page (/admin/products and /admin/products/pending).
  */
-function AdminProductsPage() {
-  const [statusTab, setStatusTab] = useState('pending');
+function AdminProductsPage({ defaultStatusTab = 'pending' }) {
+  const [statusTab, setStatusTab] = useState(defaultStatusTab);
   const [categoryFilter, setCategoryFilter] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [q, setQ] = useState('');
@@ -44,7 +42,6 @@ function AdminProductsPage() {
   const [loading, setLoading] = useState(true);
   const [notification, setNotification] = useState(null);
 
-  // Moderation modals state
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
@@ -56,6 +53,11 @@ function AdminProductsPage() {
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectRemarks, setRejectRemarks] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+
+  useEffect(() => {
+    setStatusTab(defaultStatusTab);
+    setPage(1);
+  }, [defaultStatusTab]);
 
   const loadProducts = useCallback(async () => {
     setLoading(true);
@@ -96,6 +98,22 @@ function AdminProductsPage() {
     } finally {
       setDetailLoading(false);
     }
+  };
+
+  const handleOpenApprove = (item) => {
+    setApproveTarget(item);
+    setCertNumber(
+      item.approvalInfo?.certificationNumber || item.certificationNumber || ''
+    );
+    setCertBody(
+      item.approvalInfo?.certificationBody || item.certificationBody || ''
+    );
+    setApproveRemarks('');
+  };
+
+  const handleOpenReject = (item) => {
+    setRejectTarget(item);
+    setRejectRemarks('');
   };
 
   const handleConfirmApprove = async (e) => {
@@ -165,20 +183,28 @@ function AdminProductsPage() {
               Product Moderation Center
             </span>
             <h1 className="mt-2.5 text-2xl font-extrabold text-slate-900">
-              Admin Product Approval
+              Admin Product Verification
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Review supplier submissions, verify product safety details, and
+              Review supplier submissions, verify certification details, and
               approve or reject catalog visibility.
             </p>
           </div>
 
-          <Link
-            to="/admin/dashboard"
-            className="rounded-xl border border-green-700 px-4 py-2 text-xs font-semibold text-green-700 hover:bg-green-50"
-          >
-            &larr; Back to Admin Dashboard
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/admin/products/pending"
+              className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+            >
+              Pending Queue ({counts.pending})
+            </Link>
+            <Link
+              to="/admin/dashboard"
+              className="rounded-xl border border-green-700 px-4 py-2 text-xs font-semibold text-green-700 hover:bg-green-50"
+            >
+              &larr; Back to Admin Dashboard
+            </Link>
+          </div>
         </section>
 
         {notification && (
@@ -261,129 +287,12 @@ function AdminProductsPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto rounded-2xl border border-green-100 bg-white shadow-xs">
-              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="bg-green-50/70 text-xs font-bold uppercase tracking-wider text-slate-700">
-                  <tr>
-                    <th className="px-4 py-3.5">Product</th>
-                    <th className="px-4 py-3.5">Supplier Business</th>
-                    <th className="px-4 py-3.5">Price &amp; Stock</th>
-                    <th className="px-4 py-3.5">Status</th>
-                    <th className="px-4 py-3.5">Submitted</th>
-                    <th className="px-4 py-3.5 text-right">Moderation</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {products.map((item) => (
-                    <tr key={item._id} className="hover:bg-slate-50/60">
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-green-100 bg-green-50">
-                            {item.images?.[0] ? (
-                              <img
-                                src={item.images[0]}
-                                alt={item.name}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-[10px] font-bold text-green-700">
-                                {item.category}
-                              </div>
-                            )}
-                          </div>
-                          <div>
-                            <p className="font-bold text-slate-900">
-                              {item.name}
-                            </p>
-                            <p className="text-xs text-slate-500">
-                              {item.brand} &bull; {item.subCategory}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3.5">
-                        <p className="font-semibold text-slate-800">
-                          {getSupplierName(item.supplier)}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {[item.supplier?.district, item.supplier?.state]
-                            .filter(Boolean)
-                            .join(', ')}
-                        </p>
-                      </td>
-
-                      <td className="px-4 py-3.5">
-                        <p className="font-bold text-slate-900">
-                          {formatPrice(item.price)} / {item.packageSize}{' '}
-                          {item.unit}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          Stock: {item.stockQuantity}
-                        </p>
-                      </td>
-
-                      <td className="px-4 py-3.5">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                            STATUS_BADGES[item.verificationStatus] ||
-                            STATUS_BADGES.pending
-                          }`}
-                        >
-                          {item.verificationStatus}
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-3.5 text-xs text-slate-500">
-                        {formatDate(item.createdAt)}
-                      </td>
-
-                      <td className="px-4 py-3.5 text-right">
-                        <div className="inline-flex flex-wrap justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleViewDetails(item._id)}
-                            className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                          >
-                            View
-                          </button>
-                          {item.verificationStatus !== 'approved' && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setApproveTarget(item);
-                                setCertNumber(
-                                  item.approvalInfo?.certificationNumber || ''
-                                );
-                                setCertBody(
-                                  item.approvalInfo?.certificationBody || ''
-                                );
-                                setApproveRemarks('');
-                              }}
-                              className="rounded-lg bg-green-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-green-800 cursor-pointer"
-                            >
-                              Approve
-                            </button>
-                          )}
-                          {item.verificationStatus !== 'rejected' && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setRejectTarget(item);
-                                setRejectRemarks('');
-                              }}
-                              className="rounded-lg border border-red-300 bg-white px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
-                            >
-                              Reject
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ProductVerificationTable
+              products={products}
+              onViewDetails={handleViewDetails}
+              onOpenApprove={handleOpenApprove}
+              onOpenReject={handleOpenReject}
+            />
 
             <Pagination
               page={pagination.page}
@@ -412,16 +321,24 @@ function AdminProductsPage() {
                 <div className="space-y-4">
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <span className="text-xs font-semibold uppercase text-green-700">
-                        {selectedProduct.category} &bull;{' '}
-                        {selectedProduct.subCategory}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-semibold uppercase text-green-700">
+                          {selectedProduct.category} &bull;{' '}
+                          {selectedProduct.subCategory}
+                        </span>
+                        <ProductStatusBadge
+                          status={selectedProduct.verificationStatus}
+                        />
+                      </div>
                       <h3 className="mt-1 text-xl font-bold text-slate-900">
                         {selectedProduct.name}
                       </h3>
                       <p className="text-xs text-slate-500">
                         Supplier: {getSupplierName(selectedProduct.supplier)} (
                         {selectedProduct.supplier?.email})
+                        {selectedProduct.supplier?.supplierDetails?.gstNumber
+                          ? ` • GST: ${selectedProduct.supplier.supplierDetails.gstNumber}`
+                          : ''}
                       </p>
                     </div>
                     <button
@@ -474,6 +391,18 @@ function AdminProductsPage() {
                       <strong>Expiry Date:</strong>{' '}
                       {formatDate(selectedProduct.expiryDate)}
                     </div>
+                    <div>
+                      <strong>Cert Number:</strong>{' '}
+                      {selectedProduct.approvalInfo?.certificationNumber ||
+                        selectedProduct.certificationNumber ||
+                        'Not provided'}
+                    </div>
+                    <div>
+                      <strong>Cert Body:</strong>{' '}
+                      {selectedProduct.approvalInfo?.certificationBody ||
+                        selectedProduct.certificationBody ||
+                        'Not provided'}
+                    </div>
                   </div>
 
                   {selectedProduct.approvalInfo?.remarks && (
@@ -499,136 +428,27 @@ function AdminProductsPage() {
         </div>
       )}
 
-      {/* Approve Product Modal */}
-      {approveTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <form
-            onSubmit={handleConfirmApprove}
-            className="w-full max-w-md space-y-4 rounded-2xl border border-green-100 bg-white p-6 shadow-xl"
-          >
-            <h3 className="text-lg font-bold text-slate-900">
-              Approve Product
-            </h3>
-            <p className="text-xs text-slate-600">
-              Approving <strong>{approveTarget.name}</strong> publishes it
-              immediately to the farmer marketplace.
-            </p>
+      <ProductApprovalModal
+        product={approveTarget}
+        certNumber={certNumber}
+        certBody={certBody}
+        remarks={approveRemarks}
+        loading={actionLoading}
+        onCertNumberChange={setCertNumber}
+        onCertBodyChange={setCertBody}
+        onRemarksChange={setApproveRemarks}
+        onConfirm={handleConfirmApprove}
+        onCancel={() => setApproveTarget(null)}
+      />
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Certification Number (Optional)
-              </label>
-              <input
-                type="text"
-                value={certNumber}
-                onChange={(e) => setCertNumber(e.target.value)}
-                placeholder="e.g., SL-CERT-2026-01"
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Certification Body (Optional)
-              </label>
-              <input
-                type="text"
-                value={certBody}
-                onChange={(e) => setCertBody(e.target.value)}
-                placeholder="e.g., SeedLink Verification Board"
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Approval Remarks (Optional)
-              </label>
-              <textarea
-                rows={2}
-                value={approveRemarks}
-                onChange={(e) => setApproveRemarks(e.target.value)}
-                placeholder="Verification notes..."
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={actionLoading}
-                onClick={() => setApproveTarget(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={actionLoading}
-                className="rounded-xl bg-green-700 px-4 py-2 text-xs font-semibold text-white hover:bg-green-800 disabled:opacity-60 cursor-pointer"
-              >
-                {actionLoading ? 'Approving...' : 'Approve & Publish'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Reject Product Modal */}
-      {rejectTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <form
-            onSubmit={handleConfirmReject}
-            className="w-full max-w-md space-y-4 rounded-2xl border border-red-100 bg-white p-6 shadow-xl"
-          >
-            <h3 className="text-lg font-bold text-slate-900">Reject Product</h3>
-            <p className="text-xs text-slate-600">
-              Provide clear remarks explaining why{' '}
-              <strong>{rejectTarget.name}</strong> was rejected.
-            </p>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Rejection Remarks <span className="text-red-600">*</span>
-              </label>
-              <textarea
-                rows={3}
-                required
-                value={rejectRemarks}
-                onChange={(e) => setRejectRemarks(e.target.value)}
-                placeholder="Missing batch details, invalid pricing, or unclear label image..."
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={actionLoading}
-                onClick={() => setRejectTarget(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={actionLoading}
-                className="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
-              >
-                {actionLoading ? 'Rejecting...' : 'Confirm Rejection'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <ProductRejectionModal
+        product={rejectTarget}
+        remarks={rejectRemarks}
+        loading={actionLoading}
+        onRemarksChange={setRejectRemarks}
+        onConfirm={handleConfirmReject}
+        onCancel={() => setRejectTarget(null)}
+      />
     </DashboardLayout>
   );
 }

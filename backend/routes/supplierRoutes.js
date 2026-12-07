@@ -5,7 +5,10 @@ import {
   getMyProductById,
   getMyProducts,
   getSupplierDashboard,
+  getSupplierProfile,
   updateSupplierProduct,
+  updateSupplierProductStock,
+  updateSupplierProfile,
 } from '../controllers/supplierProductController.js';
 import { protect, requireApprovedSupplier } from '../middleware/authMiddleware.js';
 import { authorizeRoles } from '../middleware/roleMiddleware.js';
@@ -17,12 +20,15 @@ const router = express.Router();
 router.use(protect, authorizeRoles('supplier'));
 
 router.get('/dashboard', getSupplierDashboard);
+router.get('/profile', getSupplierProfile);
+router.put('/profile', updateSupplierProfile);
 router.get('/products', getMyProducts);
 router.get('/products/:id', getMyProductById);
 
-// Product creation, modification, and deletion require admin-approved supplier account
+// Product creation, modification, stock updates, and deletion require admin-approved supplier account
 router.post('/products', requireApprovedSupplier, uploadProductImages, createSupplierProduct);
 router.put('/products/:id', requireApprovedSupplier, uploadProductImages, updateSupplierProduct);
+router.patch('/products/:id/stock', requireApprovedSupplier, updateSupplierProductStock);
 router.delete('/products/:id', requireApprovedSupplier, deleteSupplierProduct);
 
 export default router;

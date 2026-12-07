@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import InputField from './InputField';
 import Notification from './Notification';
 import LoadingSpinner from './LoadingSpinner';
+import ProductImageUpload from './ProductImageUpload';
 import { CATEGORY_TAXONOMY } from '../utils/productHelpers';
 
 const UNIT_OPTIONS = [
@@ -51,6 +52,8 @@ function ProductForm({
     usageInstructions: initialProduct?.usageInstructions || '',
     description: initialProduct?.description || '',
     comparableGroup: initialProduct?.comparableGroup || '',
+    certificationNumber: initialProduct?.certificationNumber || '',
+    certificationBody: initialProduct?.certificationBody || '',
   });
 
   const [specifications, setSpecifications] = useState(
@@ -399,6 +402,35 @@ function ProductForm({
         />
       </div>
 
+      {/* Certification & Comparison */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <InputField
+          label="Certification Number"
+          name="certificationNumber"
+          value={form.certificationNumber}
+          onChange={handleFieldChange}
+          placeholder="e.g., TS-SEED-2026-104"
+          helperText="Admin verifies this certificate before publishing."
+        />
+
+        <InputField
+          label="Certification Body"
+          name="certificationBody"
+          value={form.certificationBody}
+          onChange={handleFieldChange}
+          placeholder="e.g., State Seed Certification Agency"
+        />
+
+        <InputField
+          label="Comparable Product Group"
+          name="comparableGroup"
+          value={form.comparableGroup}
+          onChange={handleFieldChange}
+          placeholder="e.g., sona-masoori-rice-seed"
+          helperText="Used to group equivalent products for price comparison."
+        />
+      </div>
+
       {/* Description & Usage */}
       <div className="grid gap-4 sm:grid-cols-2">
         <InputField
@@ -474,71 +506,15 @@ function ProductForm({
       </div>
 
       {/* Image Upload */}
-      <div>
-        <label
-          htmlFor="productImages"
-          className="block text-sm font-semibold text-slate-700"
-        >
-          Product Images (up to 5 images, max 3 MB each)
-        </label>
-        <input
-          id="productImages"
-          type="file"
-          multiple
-          accept=".jpg,.jpeg,.png,.webp"
-          onChange={handleFileChange}
-          className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 file:mr-4 file:rounded-lg file:border-0 file:bg-green-50 file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-green-800 hover:file:bg-green-100"
-        />
-        {errors.images && (
-          <p className="mt-1 text-xs font-medium text-red-600">
-            {errors.images}
-          </p>
-        )}
-
-        {(existingImages.length > 0 || previewUrls.length > 0) && (
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
-            {existingImages.map((imgUrl) => (
-              <div
-                key={imgUrl}
-                className="relative overflow-hidden rounded-xl border border-slate-200 bg-white"
-              >
-                <img
-                  src={imgUrl}
-                  alt="Existing product"
-                  className="h-24 w-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    setExistingImages((prev) =>
-                      prev.filter((item) => item !== imgUrl)
-                    )
-                  }
-                  className="absolute right-1.5 top-1.5 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white cursor-pointer"
-                >
-                  Remove
-                </button>
-              </div>
-            ))}
-
-            {previewUrls.map((url, idx) => (
-              <div
-                key={url}
-                className="relative overflow-hidden rounded-xl border border-green-200 bg-white"
-              >
-                <img
-                  src={url}
-                  alt={`Selected preview ${idx + 1}`}
-                  className="h-24 w-full object-cover"
-                />
-                <span className="absolute bottom-1 left-1 rounded bg-green-700/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                  New
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <ProductImageUpload
+        existingImages={existingImages}
+        previewUrls={previewUrls}
+        onFilesSelected={handleFileChange}
+        onRemoveExisting={(imgUrl) =>
+          setExistingImages((prev) => prev.filter((item) => item !== imgUrl))
+        }
+        error={errors.images}
+      />
 
       <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
         <button

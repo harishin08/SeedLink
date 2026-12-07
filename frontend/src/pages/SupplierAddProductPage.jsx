@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import SupplierLayout from '../components/SupplierLayout';
-import ProductForm from '../components/ProductForm';
+import AddProductForm from '../components/AddProductForm';
 import Notification from '../components/Notification';
 import { useAuth } from '../context/AuthContext';
 import { createSupplierProduct } from '../services/api';
@@ -63,10 +63,9 @@ function SupplierAddProductPage() {
           />
         ) : (
           <section className="rounded-2xl border border-green-100 bg-white p-6 shadow-xs">
-            <ProductForm
+            <AddProductForm
               onSubmit={handleSubmit}
               submitting={submitting}
-              submitLabel="Submit Product for Approval"
               serverError={serverError}
             />
           </section>

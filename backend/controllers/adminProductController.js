@@ -3,7 +3,7 @@ import Product, { PRODUCT_CATEGORIES } from '../models/Product.js';
 import { sanitizeString } from '../utils/validationUtils.js';
 
 const ADMIN_SUPPLIER_FIELDS =
-  'fullName email mobileNumber state district supplierDetails.businessName supplierDetails.approvalStatus';
+  'fullName email mobileNumber state district supplierDetails.businessName supplierDetails.gstNumber supplierDetails.businessRegistrationDetails supplierDetails.approvalStatus';
 
 /**
  * @desc    Get pending products awaiting administrator moderation
@@ -179,8 +179,14 @@ export const approveProduct = async (req, res, next) => {
     }
 
     const previousStatus = product.verificationStatus;
-    const certificationNumber = sanitizeString(req.body.certificationNumber);
-    const certificationBody = sanitizeString(req.body.certificationBody);
+    const certificationNumber =
+      sanitizeString(req.body.certificationNumber) ||
+      product.certificationNumber ||
+      '';
+    const certificationBody =
+      sanitizeString(req.body.certificationBody) ||
+      product.certificationBody ||
+      'SeedLink Verification Board';
     const remarks = sanitizeString(req.body.remarks);
 
     product.verificationStatus = 'approved';
@@ -189,7 +195,7 @@ export const approveProduct = async (req, res, next) => {
       approvedBy: req.user._id,
       approvedAt: new Date(),
       certificationNumber,
-      certificationBody: certificationBody || 'SeedLink Verification Board',
+      certificationBody,
       remarks,
     };
 

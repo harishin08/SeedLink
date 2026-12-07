@@ -3,14 +3,13 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import SupplierLayout from '../components/SupplierLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Notification from '../components/Notification';
-import { getSupplierProductById } from '../services/api';
+import ProductStatusBadge from '../components/ProductStatusBadge';
+import { useAuth } from '../context/AuthContext';
+import {
+  getSupplierProductById,
+  updateSupplierProductStock,
+} from '../services/api';
 import { formatDate, formatPrice } from '../utils/productHelpers';
-
-const STATUS_STYLES = {
-  approved: 'bg-green-100 text-green-800 border-green-200',
-  pending: 'bg-amber-100 text-amber-800 border-amber-200',
-  rejected: 'bg-red-100 text-red-800 border-red-200',
-};
 
 /**
  * Supplier Product Details & Audit Trail page (/supplier/products/:id).
@@ -18,7 +17,12 @@ const STATUS_STYLES = {
 function SupplierProductDetailPage() {
   const { id } = useParams();
   const location = useLocation();
+  const { user } = useAuth();
+  const isApproved = user?.supplierDetails?.approvalStatus === 'approved';
   const [product, setProduct] = useState(null);
+  const [stockDraft, setStockDraft] = useState('');
+  const [updatingStock, setUpdatingStock] = useState(false);
+  const [stockNotice, setStockNotice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -29,7 +33,10 @@ function SupplierProductDetailPage() {
       setError('');
       try {
         const res = await getSupplierProductById(id);
-        if (active) setProduct(res.product);
+        if (active) {
+          setProduct(res.product);
+          setStockDraft(String(res.product?.stockQuantity ?? 0));
+        }
       } catch (err) {
         if (active) setError(err.message || 'Unable to load product.');
       } finally {
@@ -41,6 +48,36 @@ function SupplierProductDetailPage() {
       active = false;
     };
   }, [id]);
+
+  const handleStockUpdate = async (e) => {
+    e.preventDefault();
+    const qty = Number(stockDraft);
+    if (
+      stockDraft === '' ||
+      Number.isNaN(qty) ||
+      !Number.isInteger(qty) ||
+      qty < 0
+    ) {
+      setStockNotice({
+        type: 'error',
+        text: 'Stock quantity must be a whole number (0 or more).',
+      });
+      return;
+    }
+
+    setUpdatingStock(true);
+    setStockNotice(null);
+    try {
+      const res = await updateSupplierProductStock(id, qty);
+      setProduct(res.product);
+      setStockDraft(String(res.product.stockQuantity));
+      setStockNotice({ type: 'success', text: res.message });
+    } catch (err) {
+      setStockNotice({ type: 'error', text: err.message });
+    } finally {
+      setUpdatingStock(false);
+    }
+  };
 
   return (
     <SupplierLayout>
@@ -64,6 +101,13 @@ function SupplierProductDetailPage() {
 
         {location.state?.notice && (
           <Notification type="success" message={location.state.notice} />
+        )}
+        {stockNotice && (
+          <Notification
+            type={stockNotice.type}
+            message={stockNotice.text}
+            onClose={() => setStockNotice(null)}
+          />
         )}
 
         {loading ? (
@@ -89,14 +133,10 @@ function SupplierProductDetailPage() {
                   </p>
                 </div>
 
-                <span
-                  className={`rounded-full border px-3.5 py-1 text-xs font-bold capitalize ${
-                    STATUS_STYLES[product.verificationStatus] ||
-                    STATUS_STYLES.pending
-                  }`}
-                >
-                  Status: {product.verificationStatus}
-                </span>
+                <ProductStatusBadge
+                  status={product.verificationStatus}
+                  prefix="Status"
+                />
               </div>
 
               {product.approvalInfo?.remarks && (
@@ -174,7 +214,61 @@ function SupplierProductDetailPage() {
                     {product.isPublished ? 'Yes' : 'No'}
                   </dd>
                 </div>
+                <div>
+                  <dt className="text-xs text-slate-500">
+                    Certification Number
+                  </dt>
+                  <dd className="font-semibold text-slate-900">
+                    {product.approvalInfo?.certificationNumber ||
+                      product.certificationNumber ||
+                      'Not provided'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">Certification Body</dt>
+                  <dd className="font-semibold text-slate-900">
+                    {product.approvalInfo?.certificationBody ||
+                      product.certificationBody ||
+                      'Not provided'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">Comparable Group</dt>
+                  <dd className="font-semibold text-slate-900">
+                    {product.comparableGroup || 'Not set'}
+                  </dd>
+                </div>
               </dl>
+
+              {isApproved && (
+                <form
+                  onSubmit={handleStockUpdate}
+                  className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-green-100 bg-green-50/50 p-4"
+                >
+                  <label
+                    htmlFor="detailStockInput"
+                    className="text-xs font-bold uppercase tracking-wider text-slate-700"
+                  >
+                    Quick Stock Update:
+                  </label>
+                  <input
+                    id="detailStockInput"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={stockDraft}
+                    onChange={(e) => setStockDraft(e.target.value)}
+                    className="w-28 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 focus:border-green-600 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={updatingStock}
+                    className="rounded-xl bg-green-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-green-800 disabled:opacity-60 cursor-pointer"
+                  >
+                    {updatingStock ? 'Updating...' : 'Update Stock'}
+                  </button>
+                </form>
+              )}
 
               <div className="mt-5 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
                 <div>

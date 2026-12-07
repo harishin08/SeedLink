@@ -19,6 +19,7 @@ import SupplierProductsPage from './pages/SupplierProductsPage';
 import SupplierAddProductPage from './pages/SupplierAddProductPage';
 import SupplierEditProductPage from './pages/SupplierEditProductPage';
 import SupplierProductDetailPage from './pages/SupplierProductDetailPage';
+import SupplierProfilePage from './pages/SupplierProfilePage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import AdminProductsPage from './pages/AdminProductsPage';
 
@@ -136,6 +137,14 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/supplier/profile"
+            element={
+              <ProtectedRoute allowedRoles={['supplier']}>
+                <SupplierProfilePage />
+              </ProtectedRoute>
+            }
+          />
 
           {/* Admin Protected Routes */}
           <Route
@@ -150,7 +159,15 @@ function App() {
             path="/admin/products"
             element={
               <ProtectedRoute allowedRoles={['admin']}>
-                <AdminProductsPage />
+                <AdminProductsPage defaultStatusTab="all" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/products/pending"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminProductsPage defaultStatusTab="pending" />
               </ProtectedRoute>
             }
           />

@@ -1,9 +1,23 @@
 import mongoose from 'mongoose';
 import Product, { PRODUCT_CATEGORIES, PRODUCT_UNITS } from '../models/Product.js';
+import User from '../models/User.js';
 import { deleteProductImageFiles } from '../middleware/uploadMiddleware.js';
-import { sanitizeString } from '../utils/validationUtils.js';
+import { sanitizeUser } from '../utils/tokenUtils.js';
+import {
+  isValidGstNumber,
+  isValidMobileNumber,
+  normalizeMobileNumber,
+  sanitizeString,
+} from '../utils/validationUtils.js';
 
 const LOW_STOCK_THRESHOLD = 10;
+
+const SUPPLIER_SORT_OPTIONS = {
+  newest: { createdAt: -1 },
+  oldest: { createdAt: 1 },
+  price_asc: { price: 1, createdAt: -1 },
+  price_desc: { price: -1, createdAt: -1 },
+};
 
 const parseJsonOrCsvList = (rawValue) => {
   if (Array.isArray(rawValue)) {
@@ -75,6 +89,8 @@ const buildValidatedProductData = (body, uploadedImageUrls, existingImageUrls = 
   const usageInstructions = sanitizeString(body.usageInstructions);
   const availableLocation = sanitizeString(body.availableLocation);
   const comparableGroup = sanitizeString(body.comparableGroup).toLowerCase();
+  const certificationNumber = sanitizeString(body.certificationNumber);
+  const certificationBody = sanitizeString(body.certificationBody);
 
   if (!name || !description || !category || !subCategory || !brand || !manufacturer || !unit) {
     return {
@@ -167,6 +183,8 @@ const buildValidatedProductData = (body, uploadedImageUrls, existingImageUrls = 
       images,
       manufacturingDate: mfgResult.date,
       expiryDate: expResult.date,
+      certificationNumber,
+      certificationBody,
       usageInstructions,
       suitableCrops,
       availableLocation,
@@ -185,6 +203,7 @@ const normalizeForCompare = (val) => {
 const hasMaterialChanges = (existingProduct, nextData) => {
   const materialFields = [
     'name',
+    'comparableGroup',
     'description',
     'category',
     'subCategory',
@@ -196,6 +215,8 @@ const hasMaterialChanges = (existingProduct, nextData) => {
     'unit',
     'manufacturingDate',
     'expiryDate',
+    'certificationNumber',
+    'certificationBody',
     'usageInstructions',
     'suitableCrops',
     'specifications',
@@ -226,7 +247,9 @@ export const getSupplierDashboard = async (req, res, next) => {
       rejectedProducts,
       outOfStockProducts,
       lowStockProducts,
+      stockAgg,
       recentProducts,
+      activityProducts,
     ] = await Promise.all([
       Product.countDocuments(baseFilter),
       Product.countDocuments({ ...baseFilter, verificationStatus: 'approved' }),
@@ -237,8 +260,31 @@ export const getSupplierDashboard = async (req, res, next) => {
         ...baseFilter,
         stockQuantity: { $gt: 0, $lte: LOW_STOCK_THRESHOLD },
       }),
+      Product.aggregate([
+        { $match: baseFilter },
+        { $group: { _id: null, totalStock: { $sum: '$stockQuantity' } } },
+      ]),
       Product.find(baseFilter).sort({ createdAt: -1 }).limit(5),
+      Product.find(baseFilter)
+        .select('name verificationStatus auditTrail updatedAt')
+        .sort({ updatedAt: -1 })
+        .limit(8),
     ]);
+
+    const totalStock = stockAgg?.[0]?.totalStock || 0;
+    const recentActivity = activityProducts
+      .flatMap((prod) =>
+        (prod.auditTrail || []).map((entry) => ({
+          productId: prod._id,
+          productName: prod.name,
+          action: entry.action,
+          note: entry.note,
+          newStatus: entry.newStatus,
+          timestamp: entry.timestamp || prod.updatedAt,
+        }))
+      )
+      .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+      .slice(0, 8);
 
     return res.status(200).json({
       success: true,
@@ -251,8 +297,10 @@ export const getSupplierDashboard = async (req, res, next) => {
         rejectedProducts,
         outOfStockProducts,
         lowStockProducts,
+        totalStock,
       },
       recentProducts,
+      recentActivity,
     });
   } catch (err) {
     return next(err);
@@ -294,9 +342,11 @@ export const getMyProducts = async (req, res, next) => {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
     const skip = (page - 1) * limit;
+    const sortKey = SUPPLIER_SORT_OPTIONS[req.query.sort] ? req.query.sort : 'newest';
+    const sortOrder = SUPPLIER_SORT_OPTIONS[sortKey];
 
     const [products, total] = await Promise.all([
-      Product.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      Product.find(query).sort(sortOrder).skip(skip).limit(limit),
       Product.countDocuments(query),
     ]);
 
@@ -550,6 +600,216 @@ export const deleteSupplierProduct = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: 'Product deleted successfully.',
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+/**
+ * @desc    Update only the stock quantity of a supplier-owned product
+ * @route   PATCH /api/supplier/products/:id/stock
+ * @access  Private (Approved Supplier only)
+ */
+export const updateSupplierProductStock = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res
+        .status(400)
+        .json({ success: false, message: 'Invalid product ID format.' });
+    }
+
+    const rawQty = req.body.stockQuantity;
+    const stockQuantity = Number(rawQty);
+    if (
+      rawQty === undefined ||
+      rawQty === null ||
+      String(rawQty).trim() === '' ||
+      Number.isNaN(stockQuantity) ||
+      !Number.isInteger(stockQuantity) ||
+      stockQuantity < 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Stock quantity must be a whole non-negative number.',
+      });
+    }
+
+    const product = await Product.findById(id);
+    if (!product) {
+      return res
+        .status(404)
+        .json({ success: false, message: 'Product not found.' });
+    }
+
+    if (product.supplier.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied. You cannot update stock for another supplier’s product.',
+      });
+    }
+
+    const previousQty = product.stockQuantity;
+    product.stockQuantity = stockQuantity;
+    product.auditTrail.push({
+      action: 'stock_updated',
+      actor: req.user._id,
+      actorRole: 'supplier',
+      previousStatus: product.verificationStatus,
+      newStatus: product.verificationStatus,
+      note: `Stock quantity updated from ${previousQty} to ${stockQuantity}.`,
+    });
+
+    await product.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Stock quantity updated successfully.',
+      product,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const formatSupplierProfile = (userDoc) => {
+  const sanitized = sanitizeUser(userDoc);
+  if (sanitized.supplierDetails?.licenseDocument) {
+    const { originalName, mimeType, size } =
+      sanitized.supplierDetails.licenseDocument;
+    sanitized.supplierDetails.licenseDocument = {
+      originalName: originalName || '',
+      mimeType: mimeType || '',
+      size: size || 0,
+    };
+  }
+  return sanitized;
+};
+
+/**
+ * @desc    Get authenticated supplier's profile information
+ * @route   GET /api/supplier/profile
+ * @access  Private (Supplier)
+ */
+export const getSupplierProfile = async (req, res, next) => {
+  try {
+    const supplier = await User.findById(req.user._id);
+    if (!supplier) {
+      return res
+        .status(404)
+        .json({ success: false, message: 'Supplier account not found.' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      user: formatSupplierProfile(supplier),
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+/**
+ * @desc    Update permitted supplier profile information (cannot alter role or approvalStatus)
+ * @route   PUT /api/supplier/profile
+ * @access  Private (Supplier)
+ */
+export const updateSupplierProfile = async (req, res, next) => {
+  try {
+    const supplier = await User.findById(req.user._id);
+    if (!supplier) {
+      return res
+        .status(404)
+        .json({ success: false, message: 'Supplier account not found.' });
+    }
+
+    const fullName = sanitizeString(req.body.fullName);
+    const mobileNumber = normalizeMobileNumber(req.body.mobileNumber);
+    const state = sanitizeString(req.body.state);
+    const district = sanitizeString(req.body.district);
+    const address = sanitizeString(req.body.address);
+    const businessName = sanitizeString(
+      req.body.businessName ?? req.body.supplierDetails?.businessName
+    );
+    const gstNumber = sanitizeString(
+      req.body.gstNumber ?? req.body.supplierDetails?.gstNumber
+    ).toUpperCase();
+    const businessRegistrationDetails = sanitizeString(
+      req.body.businessRegistrationDetails ??
+        req.body.supplierDetails?.businessRegistrationDetails
+    );
+
+    if (!fullName || fullName.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: 'Supplier full name must be at least 2 characters.',
+      });
+    }
+
+    if (!businessName) {
+      return res.status(400).json({
+        success: false,
+        message: 'Business name is required.',
+      });
+    }
+
+    if (!isValidMobileNumber(mobileNumber)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid 10-digit mobile number.',
+      });
+    }
+
+    if (!state || !district) {
+      return res.status(400).json({
+        success: false,
+        message: 'State and district are required.',
+      });
+    }
+
+    if (!isValidGstNumber(gstNumber)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid 15-character GSTIN or leave it blank.',
+      });
+    }
+
+    const duplicateMobile = await User.findOne({
+      mobileNumber,
+      _id: { $ne: supplier._id },
+    });
+    if (duplicateMobile) {
+      return res.status(409).json({
+        success: false,
+        message: 'Another account is already registered with this mobile number.',
+      });
+    }
+
+    supplier.fullName = fullName;
+    supplier.mobileNumber = mobileNumber;
+    supplier.state = state;
+    supplier.district = district;
+    supplier.address = address;
+
+    if (!supplier.supplierDetails) {
+      supplier.supplierDetails = {};
+    }
+    supplier.supplierDetails.businessName = businessName;
+    if (gstNumber !== undefined) {
+      supplier.supplierDetails.gstNumber = gstNumber;
+    }
+    if (businessRegistrationDetails) {
+      supplier.supplierDetails.businessRegistrationDetails =
+        businessRegistrationDetails;
+    }
+
+    await supplier.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Supplier profile updated successfully.',
+      user: formatSupplierProfile(supplier),
     });
   } catch (err) {
     return next(err);

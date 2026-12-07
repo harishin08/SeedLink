@@ -181,8 +181,26 @@ export async function updateSupplierProduct(productId, formData) {
   });
 }
 
+export async function updateSupplierProductStock(productId, stockQuantity) {
+  return apiRequest(`/supplier/products/${productId}/stock`, {
+    method: 'PATCH',
+    body: JSON.stringify({ stockQuantity }),
+  });
+}
+
 export async function deleteSupplierProduct(productId) {
   return apiRequest(`/supplier/products/${productId}`, { method: 'DELETE' });
+}
+
+export async function getSupplierProfile() {
+  return apiRequest('/supplier/profile', { method: 'GET' });
+}
+
+export async function updateSupplierProfile(payload) {
+  return apiRequest('/supplier/profile', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
 }
 
 // Phase 4: Admin Product Moderation APIs
