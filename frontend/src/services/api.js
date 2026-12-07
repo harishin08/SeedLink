@@ -233,3 +233,184 @@ export async function rejectAdminProduct(productId, payload) {
     body: JSON.stringify(payload),
   });
 }
+
+// Phase 5: Farmer Shopping Cart APIs
+export async function getCart() {
+  return apiRequest('/cart', { method: 'GET' });
+}
+
+export async function addToCart(productId, quantity = 1) {
+  return apiRequest('/cart/items', {
+    method: 'POST',
+    body: JSON.stringify({ productId, quantity }),
+  });
+}
+
+export async function updateCartItem(productId, quantity) {
+  return apiRequest(`/cart/items/${productId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ quantity }),
+  });
+}
+
+export async function removeFromCart(productId) {
+  return apiRequest(`/cart/items/${productId}`, { method: 'DELETE' });
+}
+
+export async function clearCart() {
+  return apiRequest('/cart', { method: 'DELETE' });
+}
+
+// Phase 5: Farmer Checkout & Order History APIs
+export async function checkoutOrders(payload) {
+  return apiRequest('/orders/checkout', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getFarmerOrders(params = {}) {
+  return apiRequest(`/orders${buildQueryString(params)}`, { method: 'GET' });
+}
+
+export async function getFarmerOrderById(orderId) {
+  return apiRequest(`/orders/${orderId}`, { method: 'GET' });
+}
+
+export async function cancelFarmerOrder(orderId, reason = '') {
+  return apiRequest(`/orders/${orderId}/cancel`, {
+    method: 'PATCH',
+    body: JSON.stringify({ reason }),
+  });
+}
+
+// Phase 5: Supplier Order Management APIs
+export async function getSupplierOrders(params = {}) {
+  return apiRequest(`/supplier/orders${buildQueryString(params)}`, {
+    method: 'GET',
+  });
+}
+
+export async function getSupplierOrderById(orderId) {
+  return apiRequest(`/supplier/orders/${orderId}`, { method: 'GET' });
+}
+
+export async function updateSupplierOrderStatus(orderId, payload) {
+  return apiRequest(`/supplier/orders/${orderId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+// Phase 5: Admin Order Monitoring APIs (Read-Only)
+export async function getAdminOrders(params = {}) {
+  return apiRequest(`/admin/orders${buildQueryString(params)}`, {
+    method: 'GET',
+  });
+}
+
+export async function getAdminOrderById(orderId) {
+  return apiRequest(`/admin/orders/${orderId}`, { method: 'GET' });
+}
+
+// Phase 6: Payment Management APIs
+export async function createRazorpayOrder(checkoutGroupId) {
+  return apiRequest('/payments/create-order', {
+    method: 'POST',
+    body: JSON.stringify({ checkoutGroupId }),
+  });
+}
+
+export async function verifyRazorpayPayment(payload) {
+  return apiRequest('/payments/verify', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function recordRazorpayFailure(payload) {
+  return apiRequest('/payments/failure', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function selectCodForCheckout(checkoutGroupId) {
+  return apiRequest('/payments/cod/select', {
+    method: 'POST',
+    body: JSON.stringify({ checkoutGroupId }),
+  });
+}
+
+export async function collectCodPayment(payload) {
+  return apiRequest('/payments/cod/collect', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getPaymentHistory(params = {}) {
+  return apiRequest(`/payments/history${buildQueryString(params)}`, {
+    method: 'GET',
+  });
+}
+
+export async function getPaymentByCheckoutGroup(checkoutGroupId) {
+  return apiRequest(`/payments/${encodeURIComponent(checkoutGroupId)}`, {
+    method: 'GET',
+  });
+}
+
+// Phase 6: Delivery Management APIs
+export async function getDeliveries(params = {}) {
+  return apiRequest(`/deliveries${buildQueryString(params)}`, { method: 'GET' });
+}
+
+export async function getDeliveryById(deliveryId) {
+  return apiRequest(`/deliveries/${deliveryId}`, { method: 'GET' });
+}
+
+export async function getDeliveryByOrderId(orderId) {
+  return apiRequest(`/deliveries/order/${orderId}`, { method: 'GET' });
+}
+
+export async function assignDelivery(payload) {
+  return apiRequest('/deliveries/assign', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateDeliveryStatus(deliveryId, payload) {
+  return apiRequest(`/deliveries/${deliveryId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateSupplierShipment(deliveryId, payload) {
+  return apiRequest(`/deliveries/${deliveryId}/shipment`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function confirmDelivery(deliveryId, payload = {}) {
+  return apiRequest(`/deliveries/${deliveryId}/confirm`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+// Phase 6: Invoice Management APIs
+export async function getInvoices(params = {}) {
+  return apiRequest(`/invoices${buildQueryString(params)}`, { method: 'GET' });
+}
+
+export async function getInvoiceByOrderId(orderId) {
+  return apiRequest(`/invoices/${orderId}`, { method: 'GET' });
+}
+
+export function getInvoiceDownloadUrl(orderId) {
+  return `${API_BASE_URL}/invoices/${orderId}/download`;
+}

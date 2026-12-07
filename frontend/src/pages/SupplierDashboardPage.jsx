@@ -109,6 +109,18 @@ function SupplierDashboardPage() {
                 Supplier Profile
               </Link>
               <Link
+                to="/supplier/orders"
+                className="rounded-xl border border-green-200 bg-green-50 px-4 py-2 text-xs font-semibold text-green-800 hover:bg-green-100"
+              >
+                Manage Orders
+              </Link>
+              <Link
+                to="/supplier/deliveries"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Deliveries
+              </Link>
+              <Link
                 to="/supplier/products"
                 className="rounded-xl border border-green-700 bg-white px-4 py-2 text-xs font-semibold text-green-700 hover:bg-green-50"
               >

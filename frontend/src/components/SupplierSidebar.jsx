@@ -7,6 +7,8 @@ const SUPPLIER_NAV_ITEMS = [
   { label: 'Dashboard', to: '/supplier/dashboard', end: true },
   { label: 'My Products', to: '/supplier/products', end: true },
   { label: 'Add Product', to: '/supplier/products/add', end: true },
+  { label: 'Orders', to: '/supplier/orders', end: false },
+  { label: 'Deliveries', to: '/supplier/deliveries', end: false },
   { label: 'Profile', to: '/supplier/profile', end: true },
 ];
 

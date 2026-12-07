@@ -9,6 +9,19 @@ import authRoutes from './routes/authRoutes.js';
 import productRoutes from './routes/productRoutes.js';
 import supplierRoutes from './routes/supplierRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import cartRoutes from './routes/cartRoutes.js';
+import orderRoutes from './routes/orderRoutes.js';
+import paymentRoutes from './routes/paymentRoutes.js';
+import deliveryRoutes from './routes/deliveryRoutes.js';
+import invoiceRoutes from './routes/invoiceRoutes.js';
+import { handleRazorpayWebhook } from './controllers/paymentController.js';
+import Cart from './models/Cart.js';
+import CheckoutSubmission from './models/CheckoutSubmission.js';
+import Delivery from './models/Delivery.js';
+import Invoice from './models/Invoice.js';
+import Order from './models/Order.js';
+import Payment from './models/Payment.js';
+import WebhookEvent from './models/WebhookEvent.js';
 import { PRODUCT_UPLOAD_DIR } from './middleware/uploadMiddleware.js';
 import { notFoundHandler, errorHandler } from './middleware/errorMiddleware.js';
 
@@ -26,6 +39,14 @@ app.use(
     credentials: true,
   })
 );
+
+// Razorpay webhook MUST receive raw Buffer body before global express.json() parsing
+app.post(
+  '/api/payments/webhook',
+  express.raw({ type: 'application/json' }),
+  handleRazorpayWebhook
+);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -40,6 +61,11 @@ app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/supplier', supplierRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/cart', cartRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/deliveries', deliveryRoutes);
+app.use('/api/invoices', invoiceRoutes);
 
 // Error handling middleware
 app.use(notFoundHandler);
@@ -50,6 +76,13 @@ app.use(errorHandler);
  */
 const startServer = async () => {
   await connectDB();
+
+  // Ensure collections exist ahead of multi-document MongoDB transactions
+  await Promise.all(
+    [Cart, Order, CheckoutSubmission, Payment, Delivery, Invoice, WebhookEvent].map(
+      (Model) => Model.createCollection().catch(() => {})
+    )
+  );
 
   app.listen(PORT, () => {
     console.log(`SeedLink backend server running on http://localhost:${PORT}`);

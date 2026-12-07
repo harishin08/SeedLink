@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import {
   formatDate,
   formatPrice,
+  getEffectivePrice,
   getSupplierName,
   isProductVerified,
 } from '../utils/productHelpers';
@@ -13,13 +16,47 @@ import RatingDisplay from './RatingDisplay';
  * strict verification/certification status, specifications, and reviews.
  */
 function ProductDetails({ product }) {
+  const { user } = useAuth();
+  const { addItem, getProductCartQuantity, mutatingProductId } = useCart();
+
   const images = product.images?.length ? product.images : [];
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [qty, setQty] = useState(1);
+  const [cartFeedback, setCartFeedback] = useState(null);
 
   const verified = isProductVerified(product);
-  const inStock = Number(product.stockQuantity) > 0;
+  const stockQty = Number(product.stockQuantity) || 0;
+  const inStock = stockQty > 0;
   const supplier = product.supplier || {};
   const approval = product.approvalInfo || {};
+  const effectivePrice = getEffectivePrice(product);
+  const hasDiscount = effectivePrice < Number(product.price);
+  const inCartQty = getProductCartQuantity(product._id);
+  const remainingAddable = Math.max(0, stockQty - inCartQty);
+  const canPurchase =
+    user?.role === 'farmer' &&
+    verified &&
+    product.isPublished !== false &&
+    inStock;
+  const isAdding = mutatingProductId === product._id;
+
+  const handleAddToCart = async () => {
+    setCartFeedback(null);
+    const safeQty = Math.min(Math.max(1, Number(qty) || 1), remainingAddable || 1);
+    try {
+      await addItem(product._id, safeQty);
+      setCartFeedback({
+        type: 'success',
+        text: `Added ${safeQty} unit(s) to your cart.`,
+      });
+      setQty(1);
+    } catch (err) {
+      setCartFeedback({
+        type: 'error',
+        text: err.message || 'Could not add product to cart.',
+      });
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -131,7 +168,12 @@ function ProductDetails({ product }) {
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-green-100 bg-green-50/50 p-4">
             <div>
               <p className="text-2xl font-extrabold text-slate-900">
-                {formatPrice(product.price)}{' '}
+                {formatPrice(effectivePrice)}{' '}
+                {hasDiscount && (
+                  <span className="ml-1 text-base font-medium text-slate-400 line-through">
+                    {formatPrice(product.price)}
+                  </span>
+                )}
                 <span className="text-sm font-medium text-slate-600">
                   / {product.packageSize} {product.unit}
                 </span>
@@ -157,6 +199,92 @@ function ProductDetails({ product }) {
                 : 'Currently Out of Stock'}
             </span>
           </div>
+
+          {user?.role === 'farmer' && (
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50">
+                  <button
+                    type="button"
+                    disabled={!canPurchase || remainingAddable <= 0 || qty <= 1}
+                    onClick={() => setQty((prev) => Math.max(1, prev - 1))}
+                    aria-label="Decrease quantity"
+                    className="px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+                  >
+                    -
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    max={Math.max(1, remainingAddable)}
+                    value={qty}
+                    disabled={!canPurchase || remainingAddable <= 0}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value, 10);
+                      if (Number.isNaN(val)) {
+                        setQty(1);
+                      } else {
+                        setQty(Math.min(Math.max(1, val), Math.max(1, remainingAddable)));
+                      }
+                    }}
+                    aria-label="Purchase quantity"
+                    className="w-14 bg-transparent py-2 text-center text-sm font-bold text-slate-900 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={
+                      !canPurchase || remainingAddable <= 0 || qty >= remainingAddable
+                    }
+                    onClick={() =>
+                      setQty((prev) => Math.min(remainingAddable, prev + 1))
+                    }
+                    aria-label="Increase quantity"
+                    className="px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!canPurchase || remainingAddable <= 0 || isAdding}
+                  onClick={handleAddToCart}
+                  className="flex-1 rounded-xl bg-green-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
+                >
+                  {!inStock
+                    ? 'Out of Stock'
+                    : !verified || product.isPublished === false
+                    ? 'Not Available for Purchase'
+                    : remainingAddable <= 0
+                    ? `Max Stock in Cart (${inCartQty})`
+                    : isAdding
+                    ? 'Adding to Cart...'
+                    : 'Add to Cart'}
+                </button>
+
+                {inCartQty > 0 && (
+                  <Link
+                    to="/farmer/cart"
+                    className="rounded-xl border border-green-700 bg-green-50 px-4 py-2.5 text-xs font-semibold text-green-800 hover:bg-green-100"
+                  >
+                    View Cart ({inCartQty})
+                  </Link>
+                )}
+              </div>
+
+              {cartFeedback && (
+                <p
+                  className={`mt-2 text-xs font-semibold ${
+                    cartFeedback.type === 'error'
+                      ? 'text-red-600'
+                      : 'text-green-700'
+                  }`}
+                >
+                  {cartFeedback.text}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Description & Usage */}
           <div>

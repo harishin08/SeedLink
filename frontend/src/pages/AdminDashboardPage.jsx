@@ -95,12 +95,32 @@ function AdminDashboardPage() {
             </p>
           </div>
 
-          <Link
-            to="/admin/products"
-            className="rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-green-800"
-          >
-            Moderate Products
-          </Link>
+          <div className="flex flex-wrap gap-2.5">
+            <Link
+              to="/admin/orders"
+              className="rounded-xl border border-green-700 bg-white px-4 py-2.5 text-sm font-semibold text-green-700 shadow-xs transition hover:bg-green-50"
+            >
+              Monitor Orders
+            </Link>
+            <Link
+              to="/admin/payments"
+              className="rounded-xl border border-green-700 bg-white px-4 py-2.5 text-sm font-semibold text-green-700 shadow-xs transition hover:bg-green-50"
+            >
+              Payments &amp; COD
+            </Link>
+            <Link
+              to="/admin/deliveries"
+              className="rounded-xl border border-green-700 bg-white px-4 py-2.5 text-sm font-semibold text-green-700 shadow-xs transition hover:bg-green-50"
+            >
+              Manage Deliveries
+            </Link>
+            <Link
+              to="/admin/products"
+              className="rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-green-800"
+            >
+              Moderate Products
+            </Link>
+          </div>
         </section>
 
         {notification && (

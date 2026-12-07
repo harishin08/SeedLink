@@ -1,6 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import {
   formatPrice,
+  getEffectivePrice,
   getSupplierName,
   isProductVerified,
 } from '../utils/productHelpers';
@@ -9,10 +13,36 @@ import {
  * Marketplace product card showing image, verification badge, price, unit, supplier, and actions.
  */
 function ProductCard({ product }) {
+  const { user } = useAuth();
+  const { addItem, getProductCartQuantity, mutatingProductId } = useCart();
+  const [feedback, setFeedback] = useState(null);
+
   const verified = isProductVerified(product);
-  const inStock = Number(product.stockQuantity) > 0;
+  const stockQty = Number(product.stockQuantity) || 0;
+  const inStock = stockQty > 0;
   const primaryImage = product.images?.[0];
   const supplierName = getSupplierName(product.supplier);
+  const effectivePrice = getEffectivePrice(product);
+  const hasDiscount = effectivePrice < Number(product.price);
+  const inCartQty = getProductCartQuantity(product._id);
+  const maxReached = inCartQty >= stockQty;
+  const isAdding = mutatingProductId === product._id;
+
+  const canPurchase =
+    user?.role === 'farmer' &&
+    verified &&
+    product.isPublished !== false &&
+    inStock;
+
+  const handleAddToCart = async () => {
+    setFeedback(null);
+    try {
+      await addItem(product._id, 1);
+      setFeedback({ type: 'success', text: 'Added to cart' });
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.message || 'Unable to add item.' });
+    }
+  };
 
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border border-green-100 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-green-300 hover:shadow-md">
@@ -91,8 +121,13 @@ function ProductCard({ product }) {
           <div className="flex items-baseline justify-between gap-2">
             <div>
               <span className="text-lg font-extrabold text-slate-900">
-                {formatPrice(product.price)}
+                {formatPrice(effectivePrice)}
               </span>
+              {hasDiscount && (
+                <span className="ml-1.5 text-xs text-slate-400 line-through">
+                  {formatPrice(product.price)}
+                </span>
+              )}
               <span className="ml-1 text-xs font-medium text-slate-500">
                 / {product.packageSize} {product.unit}
               </span>
@@ -112,7 +147,7 @@ function ProductCard({ product }) {
           <div className="mt-3.5 flex items-center gap-2">
             <Link
               to={`/farmer/products/${product._id}`}
-              className="flex-1 rounded-xl bg-green-700 px-3 py-2 text-center text-xs font-semibold text-white transition hover:bg-green-800"
+              className="flex-1 rounded-xl border border-green-700 bg-white px-3 py-2 text-center text-xs font-semibold text-green-700 transition hover:bg-green-50"
             >
               View Details
             </Link>
@@ -123,6 +158,38 @@ function ProductCard({ product }) {
               Compare
             </Link>
           </div>
+
+          {user?.role === 'farmer' && (
+            <div className="mt-2">
+              <button
+                type="button"
+                disabled={!canPurchase || maxReached || isAdding}
+                onClick={handleAddToCart}
+                className="w-full rounded-xl bg-green-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
+              >
+                {!inStock
+                  ? 'Out of Stock'
+                  : !verified || product.isPublished === false
+                  ? 'Unavailable'
+                  : maxReached
+                  ? `Max Stock in Cart (${inCartQty})`
+                  : isAdding
+                  ? 'Adding...'
+                  : inCartQty > 0
+                  ? `Add More (${inCartQty} in cart)`
+                  : 'Add to Cart'}
+              </button>
+              {feedback && (
+                <p
+                  className={`mt-1 text-center text-[11px] font-semibold ${
+                    feedback.type === 'error' ? 'text-red-600' : 'text-green-700'
+                  }`}
+                >
+                  {feedback.text}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </article>

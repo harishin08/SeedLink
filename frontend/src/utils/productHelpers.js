@@ -62,3 +62,19 @@ export function getSupplierName(supplier) {
     'SeedLink Supplier'
   );
 }
+
+/**
+ * Returns the effective selling price (discountPrice when valid and lower than price).
+ */
+export function getEffectivePrice(product) {
+  const price = Number(product?.price || 0);
+  const discount =
+    product?.discountPrice !== null && product?.discountPrice !== undefined
+      ? Number(product.discountPrice)
+      : null;
+
+  if (discount !== null && !Number.isNaN(discount) && discount >= 0 && discount < price) {
+    return discount;
+  }
+  return price;
+}

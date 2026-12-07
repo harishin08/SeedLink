@@ -6,6 +6,10 @@ import {
   getPendingProductsForAdmin,
   rejectProduct,
 } from '../controllers/adminProductController.js';
+import {
+  getAdminOrderById,
+  getAllOrdersForAdmin,
+} from '../controllers/adminOrderController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { authorizeRoles } from '../middleware/roleMiddleware.js';
 
@@ -19,5 +23,9 @@ router.get('/products', getAllProductsForAdmin);
 router.get('/products/:id', getAdminProductById);
 router.patch('/products/:id/approve', approveProduct);
 router.patch('/products/:id/reject', rejectProduct);
+
+// Phase 5: Read-only Admin Order Monitoring
+router.get('/orders', getAllOrdersForAdmin);
+router.get('/orders/:id', getAdminOrderById);
 
 export default router;

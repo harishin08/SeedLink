@@ -9,6 +9,10 @@ const SIDEBAR_ITEMS = [
   { label: 'Seeds', to: '/farmer/products/seeds', end: true },
   { label: 'Fertilizers', to: '/farmer/products/fertilizers', end: true },
   { label: 'Compare Products', to: '/farmer/compare', end: true },
+  { label: 'Shopping Cart', to: '/farmer/cart', end: true },
+  { label: 'My Orders', to: '/farmer/orders', end: false },
+  { label: 'Delivery Tracking', to: '/farmer/deliveries', end: true },
+  { label: 'Invoices', to: '/farmer/invoices', end: true },
   { label: 'My Profile', to: '/farmer/profile', end: true },
 ];
 

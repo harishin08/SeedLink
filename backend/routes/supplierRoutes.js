@@ -10,6 +10,11 @@ import {
   updateSupplierProductStock,
   updateSupplierProfile,
 } from '../controllers/supplierProductController.js';
+import {
+  getSupplierOrderById,
+  getSupplierOrders,
+  updateSupplierOrderStatus,
+} from '../controllers/supplierOrderController.js';
 import { protect, requireApprovedSupplier } from '../middleware/authMiddleware.js';
 import { authorizeRoles } from '../middleware/roleMiddleware.js';
 import { uploadProductImages } from '../middleware/uploadMiddleware.js';
@@ -30,5 +35,10 @@ router.post('/products', requireApprovedSupplier, uploadProductImages, createSup
 router.put('/products/:id', requireApprovedSupplier, uploadProductImages, updateSupplierProduct);
 router.patch('/products/:id/stock', requireApprovedSupplier, updateSupplierProductStock);
 router.delete('/products/:id', requireApprovedSupplier, deleteSupplierProduct);
+
+// Phase 5: Supplier Order Management
+router.get('/orders', getSupplierOrders);
+router.get('/orders/:id', getSupplierOrderById);
+router.patch('/orders/:id/status', updateSupplierOrderStatus);
 
 export default router;

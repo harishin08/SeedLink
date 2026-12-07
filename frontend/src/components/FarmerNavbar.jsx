@@ -1,13 +1,15 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import SeedLinkLogo from './SeedLinkLogo';
 import SearchBar from './SearchBar';
 
 /**
- * Top navigation bar for Farmer Marketplace pages with search, farmer info, and logout.
+ * Top navigation bar for Farmer Marketplace pages with search, cart badge, farmer info, and logout.
  */
 function FarmerNavbar({ onOpenSidebar, searchQuery = '', onSearch }) {
   const { user, logout } = useAuth();
+  const { itemCount } = useCart();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -53,7 +55,42 @@ function FarmerNavbar({ onOpenSidebar, searchQuery = '', onSearch }) {
           />
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          {user?.role === 'farmer' && (
+            <>
+              <Link
+                to="/farmer/orders"
+                className="hidden rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-green-50 hover:text-green-800 md:inline-flex"
+              >
+                My Orders
+              </Link>
+              <Link
+                to="/farmer/cart"
+                aria-label={`Shopping cart with ${itemCount} items`}
+                className="relative inline-flex items-center gap-1.5 rounded-xl border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800 transition hover:bg-green-100"
+              >
+                <svg
+                  className="h-4 w-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.5 6h12.8M10 21a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"
+                  />
+                </svg>
+                <span className="hidden sm:inline">Cart</span>
+                <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-green-700 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {itemCount}
+                </span>
+              </Link>
+            </>
+          )}
+
           <Link
             to="/farmer/profile"
             className="hidden items-center gap-2 rounded-xl border border-green-100 bg-green-50/70 px-3 py-1.5 text-xs font-semibold text-green-900 hover:bg-green-100 sm:inline-flex"

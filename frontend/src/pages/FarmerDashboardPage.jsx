@@ -128,6 +128,30 @@ function FarmerDashboardPage() {
               Compare Prices
             </Link>
             <Link
+              to="/farmer/cart"
+              className="rounded-xl border border-green-200 bg-green-50 px-4 py-2 text-xs font-semibold text-green-800 hover:bg-green-100"
+            >
+              Shopping Cart
+            </Link>
+            <Link
+              to="/farmer/orders"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              My Orders
+            </Link>
+            <Link
+              to="/farmer/deliveries"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Track Deliveries
+            </Link>
+            <Link
+              to="/farmer/invoices"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              My Invoices
+            </Link>
+            <Link
               to="/farmer/profile"
               className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >

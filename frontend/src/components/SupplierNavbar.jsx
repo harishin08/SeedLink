@@ -62,6 +62,20 @@ function SupplierNavbar({ onOpenMobile }) {
           </span>
 
           <Link
+            to="/supplier/orders"
+            className="hidden rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-green-50 hover:text-green-800 sm:inline-flex"
+          >
+            Orders
+          </Link>
+
+          <Link
+            to="/supplier/deliveries"
+            className="hidden rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-green-50 hover:text-green-800 sm:inline-flex"
+          >
+            Deliveries
+          </Link>
+
+          <Link
             to="/supplier/profile"
             className="hidden rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-green-50 hover:text-green-800 md:inline-flex"
           >
