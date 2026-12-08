@@ -14,7 +14,9 @@ import orderRoutes from './routes/orderRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 import deliveryRoutes from './routes/deliveryRoutes.js';
 import invoiceRoutes from './routes/invoiceRoutes.js';
+import aiRoutes from './routes/aiRoutes.js';
 import { handleRazorpayWebhook } from './controllers/paymentController.js';
+import AIConversation from './models/AIConversation.js';
 import Cart from './models/Cart.js';
 import CheckoutSubmission from './models/CheckoutSubmission.js';
 import Delivery from './models/Delivery.js';
@@ -66,6 +68,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/deliveries', deliveryRoutes);
 app.use('/api/invoices', invoiceRoutes);
+app.use('/api/ai', aiRoutes);
 
 // Error handling middleware
 app.use(notFoundHandler);
@@ -79,9 +82,16 @@ const startServer = async () => {
 
   // Ensure collections exist ahead of multi-document MongoDB transactions
   await Promise.all(
-    [Cart, Order, CheckoutSubmission, Payment, Delivery, Invoice, WebhookEvent].map(
-      (Model) => Model.createCollection().catch(() => {})
-    )
+    [
+      Cart,
+      Order,
+      CheckoutSubmission,
+      Payment,
+      Delivery,
+      Invoice,
+      WebhookEvent,
+      AIConversation,
+    ].map((Model) => Model.createCollection().catch(() => {}))
   );
 
   app.listen(PORT, () => {

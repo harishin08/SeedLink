@@ -12,6 +12,13 @@ const SIDEBAR_ITEMS = [
     visual: FARMER_VISUALS.buyProducts,
   },
   {
+    labelTe: 'సీడ్ లింక్ AI సహాయం',
+    labelEn: 'SeedLink AI',
+    to: '/farmer/ai',
+    end: true,
+    visual: FARMER_VISUALS.helpSupport,
+  },
+  {
     labelTe: 'సరుకులు కొనండి',
     labelEn: 'Buy Products',
     to: '/farmer/products',

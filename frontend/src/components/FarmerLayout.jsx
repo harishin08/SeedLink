@@ -1,17 +1,21 @@
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { FARMER_VISUALS } from '../utils/farmerVisuals';
 import FarmerNavbar from './FarmerNavbar';
 import FarmerSidebar from './FarmerSidebar';
+import SeedLinkAIChatWidget from './SeedLinkAIChatWidget';
 
 /**
  * Shared Farmer Marketplace shell combining FarmerNavbar, FarmerSidebar,
- * and a large-tap photographic mobile bottom navigation bar.
+ * floating SeedLink AI assistant chat button, and mobile bottom navigation bar.
  */
 function FarmerLayout({ children, searchQuery = '', onSearch }) {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const { itemCount } = useCart();
+  const location = useLocation();
+  const isOnAIPage = location.pathname === '/farmer/ai';
 
   const mobileTabs = [
     { to: '/farmer/dashboard', labelTe: 'హోమ్', labelEn: 'Home', visual: FARMER_VISUALS.buySeeds },
@@ -84,6 +88,48 @@ function FarmerLayout({ children, searchQuery = '', onSearch }) {
           </NavLink>
         ))}
       </nav>
+
+      {/* Floating SeedLink AI Assistant Button & Quick Chat Drawer */}
+      {!isOnAIPage && (
+        <>
+          <button
+            type="button"
+            onClick={() => setAiDrawerOpen(true)}
+            aria-label="Open SeedLink AI Assistant"
+            className="fixed bottom-20 right-4 z-40 flex min-h-[54px] items-center gap-2.5 rounded-full border-2 border-white bg-green-700 py-2 pl-2 pr-4 text-left text-white shadow-xl transition hover:scale-105 hover:bg-green-800 lg:bottom-6 lg:right-6 cursor-pointer"
+          >
+            <img
+              src={FARMER_VISUALS.helpSupport.src}
+              alt="SeedLink AI"
+              className="h-10 w-10 rounded-full border-2 border-white/80 object-cover"
+            />
+            <span className="leading-tight">
+              <span className="block text-xs font-extrabold">
+                సీడ్ లింక్ AI
+              </span>
+              <span className="block text-[10px] font-semibold text-green-100">
+                Ask AI Helper
+              </span>
+            </span>
+          </button>
+
+          {aiDrawerOpen && (
+            <div className="fixed inset-0 z-50 flex items-end justify-end bg-slate-950/50 p-3 sm:p-5">
+              <div
+                className="fixed inset-0"
+                onClick={() => setAiDrawerOpen(false)}
+                aria-hidden="true"
+              />
+              <div className="relative z-10 w-full max-w-2xl">
+                <SeedLinkAIChatWidget
+                  compact
+                  onClose={() => setAiDrawerOpen(false)}
+                />
+              </div>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

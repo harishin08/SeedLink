@@ -201,6 +201,40 @@ function FarmerDashboardPage() {
           </div>
         </section>
 
+        {/* SeedLink AI Assistant Featured Card */}
+        <section className="overflow-hidden rounded-2xl border-2 border-green-600 bg-gradient-to-r from-green-50 via-white to-emerald-50 p-5 shadow-xs sm:p-6">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+            <div className="flex items-start gap-4">
+              <img
+                src={FARMER_VISUALS.helpSupport.src}
+                alt="SeedLink AI Farmer Assistant"
+                className="h-20 w-24 shrink-0 rounded-2xl border-2 border-green-300 object-cover shadow-xs sm:h-24 sm:w-32"
+              />
+              <div>
+                <span className="inline-flex rounded-full bg-green-700 px-3 py-0.5 text-[11px] font-extrabold text-white">
+                  కొత్త సదుపాయం • SeedLink AI
+                </span>
+                <h2 className="mt-1.5 text-xl font-extrabold text-slate-900 sm:text-2xl">
+                  సీడ్ లింక్ AI సహాయకుడిని అడగండి • Ask SeedLink AI
+                </h2>
+                <p className="mt-1 text-sm font-medium text-slate-700">
+                  విత్తనాలు, ఎరువులు, మీ బడ్జెట్, లేదా ఆర్డర్ ట్రాకింగ్ గురించి తెలుగులో మాట్లాడి లేదా టైప్ చేసి తెలుసుకోండి.
+                </p>
+                <p className="text-xs text-slate-500">
+                  Supports Telugu, English &amp; Roman Telugu • Voice input &amp; spoken replies • Real SeedLink product &amp; order help
+                </p>
+              </div>
+            </div>
+
+            <Link
+              to="/farmer/ai"
+              className="inline-flex min-h-[52px] shrink-0 items-center justify-center rounded-xl bg-green-700 px-5 py-3 text-sm font-extrabold text-white shadow-xs transition hover:bg-green-800"
+            >
+              AI సహాయకుడిని తెరవండి • Open SeedLink AI &rarr;
+            </Link>
+          </div>
+        </section>
+
         {/* Large Visual Navigation Grid */}
         <section className="space-y-3">
           <div>

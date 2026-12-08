@@ -29,10 +29,10 @@ export function isSpeechSupported() {
 }
 
 /**
- * Speaks Telugu text using Web Speech API (picking a te-IN voice when available).
+ * Speaks Telugu or English text using Web Speech API (picking a matching te-IN or en-IN voice when available).
  */
-export function speakTelugu(id, teluguText) {
-  if (!isSpeechSupported() || !teluguText) {
+export function speakMessage(id, text, langHint = 'auto') {
+  if (!isSpeechSupported() || !text) {
     return false;
   }
 
@@ -43,17 +43,28 @@ export function speakTelugu(id, teluguText) {
 
   window.speechSynthesis.cancel();
 
-  const utterance = new SpeechSynthesisUtterance(teluguText);
-  utterance.lang = 'te-IN';
-  utterance.rate = 0.9;
+  const hasTeluguScript = /[\u0C00-\u0C7F]/.test(text);
+  const resolvedLang =
+    langHint === 'en'
+      ? 'en-IN'
+      : langHint === 'te'
+      ? 'te-IN'
+      : hasTeluguScript
+      ? 'te-IN'
+      : 'en-IN';
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = resolvedLang;
+  utterance.rate = 0.92;
   utterance.pitch = 1;
 
   const voices = window.speechSynthesis.getVoices?.() || [];
-  const teluguVoice = voices.find((v) =>
-    v.lang?.toLowerCase().startsWith('te')
-  );
-  if (teluguVoice) {
-    utterance.voice = teluguVoice;
+  const preferredVoice =
+    voices.find((v) =>
+      v.lang?.toLowerCase().startsWith(resolvedLang.slice(0, 2).toLowerCase())
+    ) || null;
+  if (preferredVoice) {
+    utterance.voice = preferredVoice;
   }
 
   activeSpeechId = id;
@@ -75,4 +86,11 @@ export function speakTelugu(id, teluguText) {
 
   window.speechSynthesis.speak(utterance);
   return true;
+}
+
+/**
+ * Speaks Telugu text using Web Speech API (picking a te-IN voice when available).
+ */
+export function speakTelugu(id, teluguText) {
+  return speakMessage(id, teluguText, 'te');
 }

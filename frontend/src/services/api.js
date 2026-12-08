@@ -414,3 +414,25 @@ export async function getInvoiceByOrderId(orderId) {
 export function getInvoiceDownloadUrl(orderId) {
   return `${API_BASE_URL}/invoices/${orderId}/download`;
 }
+
+// SeedLink AI Assistant APIs
+export async function sendAIChatMessage(payload) {
+  return apiRequest('/ai/chat', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getAIChatHistory(conversationId = '') {
+  const query = conversationId
+    ? `?conversationId=${encodeURIComponent(conversationId)}`
+    : '';
+  return apiRequest(`/ai/history${query}`, { method: 'GET' });
+}
+
+export async function clearAIChatHistory(conversationId = '') {
+  const query = conversationId
+    ? `?conversationId=${encodeURIComponent(conversationId)}`
+    : '';
+  return apiRequest(`/ai/history${query}`, { method: 'DELETE' });
+}
