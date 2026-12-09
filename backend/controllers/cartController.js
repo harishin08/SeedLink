@@ -13,8 +13,19 @@ const CART_PRODUCT_POPULATE = {
     'name brand category subCategory price discountPrice packageSize unit stockQuantity images supplier verificationStatus isPublished',
   populate: {
     path: 'supplier',
-    select: 'fullName state district supplierDetails.businessName supplierDetails.approvalStatus',
+    select: 'role fullName state district supplierDetails.businessName supplierDetails.approvalStatus',
   },
+};
+
+const parseWholeQuantity = (rawValue) => {
+  if (typeof rawValue === 'number') {
+    return Number.isSafeInteger(rawValue) ? rawValue : null;
+  }
+  if (typeof rawValue === 'string' && rawValue.trim() !== '') {
+    const parsed = Number(rawValue.trim());
+    return Number.isSafeInteger(parsed) ? parsed : null;
+  }
+  return null;
 };
 
 /**
@@ -145,7 +156,8 @@ export const getMyCart = async (req, res, next) => {
  */
 export const addItemToCart = async (req, res, next) => {
   try {
-    const { productId, quantity = 1 } = req.body;
+    const { productId } = req.body || {};
+    const rawQuantity = req.body?.quantity === undefined ? 1 : req.body.quantity;
 
     if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
       return res.status(400).json({
@@ -154,8 +166,8 @@ export const addItemToCart = async (req, res, next) => {
       });
     }
 
-    const parsedQty = Number(quantity);
-    if (!Number.isInteger(parsedQty) || parsedQty < 1) {
+    const parsedQty = parseWholeQuantity(rawQuantity);
+    if (parsedQty === null || parsedQty < 1) {
       return res.status(400).json({
         success: false,
         message: 'Quantity must be a whole number of at least 1.',
@@ -164,7 +176,7 @@ export const addItemToCart = async (req, res, next) => {
 
     const product = await Product.findById(productId).populate(
       'supplier',
-      'fullName supplierDetails.businessName supplierDetails.approvalStatus'
+      'role fullName supplierDetails.businessName supplierDetails.approvalStatus'
     );
 
     if (!product) {
@@ -192,11 +204,12 @@ export const addItemToCart = async (req, res, next) => {
     );
     const currentQty = existingIndex >= 0 ? cart.items[existingIndex].quantity : 0;
     const nextQty = currentQty + parsedQty;
+    const maxAllowedQty = Math.max(0, Math.floor(Number(product.stockQuantity) || 0));
 
-    if (nextQty > product.stockQuantity) {
+    if (!Number.isSafeInteger(nextQty) || nextQty > maxAllowedQty) {
       return res.status(400).json({
         success: false,
-        message: `Cannot add ${parsedQty} unit(s). Only ${product.stockQuantity} unit(s) available in stock (currently ${currentQty} in your cart).`,
+        message: `Cannot add ${parsedQty} unit(s). Only ${maxAllowedQty} unit(s) available in stock (currently ${currentQty} in your cart).`,
       });
     }
 
@@ -229,7 +242,7 @@ export const addItemToCart = async (req, res, next) => {
 export const updateCartItemQuantity = async (req, res, next) => {
   try {
     const { productId } = req.params;
-    const { quantity } = req.body;
+    const rawQuantity = req.body?.quantity;
 
     if (!mongoose.Types.ObjectId.isValid(productId)) {
       return res.status(400).json({
@@ -238,8 +251,8 @@ export const updateCartItemQuantity = async (req, res, next) => {
       });
     }
 
-    const parsedQty = Number(quantity);
-    if (!Number.isInteger(parsedQty) || parsedQty < 0) {
+    const parsedQty = parseWholeQuantity(rawQuantity);
+    if (parsedQty === null || parsedQty < 0) {
       return res.status(400).json({
         success: false,
         message: 'Quantity must be a whole non-negative number.',
@@ -279,7 +292,7 @@ export const updateCartItemQuantity = async (req, res, next) => {
 
     const product = await Product.findById(productId).populate(
       'supplier',
-      'fullName supplierDetails.businessName supplierDetails.approvalStatus'
+      'role fullName supplierDetails.businessName supplierDetails.approvalStatus'
     );
 
     const availability = checkProductPurchasable(product);
@@ -290,10 +303,11 @@ export const updateCartItemQuantity = async (req, res, next) => {
       });
     }
 
-    if (parsedQty > product.stockQuantity) {
+    const maxAllowedQty = Math.max(0, Math.floor(Number(product.stockQuantity) || 0));
+    if (parsedQty > maxAllowedQty) {
       return res.status(400).json({
         success: false,
-        message: `Requested quantity (${parsedQty}) exceeds available stock (${product.stockQuantity}).`,
+        message: `Requested quantity (${parsedQty}) exceeds available stock (${maxAllowedQty}).`,
       });
     }
 

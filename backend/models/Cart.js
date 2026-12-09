@@ -12,8 +12,8 @@ const cartItemSchema = new mongoose.Schema(
       required: true,
       min: [1, 'Quantity must be at least 1'],
       validate: {
-        validator: Number.isInteger,
-        message: 'Quantity must be a whole number',
+        validator: Number.isSafeInteger,
+        message: 'Quantity must be a safe whole number',
       },
     },
     addedAt: {

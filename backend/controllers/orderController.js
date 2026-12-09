@@ -83,6 +83,10 @@ export const checkoutOrders = async (req, res, next) => {
       const supplierBuckets = new Map();
 
       for (const cartItem of cart.items) {
+        if (!Number.isSafeInteger(cartItem.quantity) || cartItem.quantity < 1) {
+          throw new HttpError(400, 'Cart contains an invalid item quantity.');
+        }
+
         const product = await Product.findById(cartItem.product)
           .populate(
             'supplier',

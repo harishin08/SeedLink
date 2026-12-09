@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /**
  * Bilingual confirmation modal allowing a farmer to cancel a pending order.
  */
 function OrderCancelModal({ order, loading = false, onClose, onConfirm }) {
   const [reason, setReason] = useState('');
+
+  useEffect(() => {
+    setReason('');
+  }, [order?._id]);
 
   if (!order) return null;
 

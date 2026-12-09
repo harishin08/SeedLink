@@ -85,8 +85,8 @@ const orderItemSchema = new mongoose.Schema(
       required: true,
       min: 1,
       validate: {
-        validator: Number.isInteger,
-        message: 'Order item quantity must be a whole number',
+        validator: Number.isSafeInteger,
+        message: 'Order item quantity must be a safe whole number',
       },
     },
     itemSubtotal: {

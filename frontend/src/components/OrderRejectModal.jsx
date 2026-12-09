@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /**
  * Modal requiring a supplier rejection reason before rejecting an order.
@@ -6,6 +6,11 @@ import { useState } from 'react';
 function OrderRejectModal({ order, loading = false, onClose, onConfirm }) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    setReason('');
+    setError('');
+  }, [order?._id]);
 
   if (!order) return null;
 

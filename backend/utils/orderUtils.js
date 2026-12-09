@@ -56,8 +56,22 @@ export const checkProductPurchasable = (product) => {
     };
   }
 
-  const supplierStatus = product.supplier?.supplierDetails?.approvalStatus;
-  if (product.supplier && supplierStatus && supplierStatus !== 'approved') {
+  if (!product.supplier || typeof product.supplier !== 'object') {
+    return {
+      purchasable: false,
+      reason: 'Product supplier account is invalid or no longer exists.',
+    };
+  }
+
+  if (product.supplier.role && product.supplier.role !== 'supplier') {
+    return {
+      purchasable: false,
+      reason: 'Product supplier account is invalid.',
+    };
+  }
+
+  const supplierStatus = product.supplier.supplierDetails?.approvalStatus;
+  if (supplierStatus !== 'approved') {
     return {
       purchasable: false,
       reason: 'Supplier account is currently not active for sales.',
