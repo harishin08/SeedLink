@@ -455,35 +455,63 @@ Testing was executed across Phases 1–6.1 using live API test suites (with auto
 
 ## Screenshots
 
-> Add your captured screenshots under a `docs/screenshots/` folder and update the links below.
+All **15 genuine screenshots** captured from the live SeedLink application (`0` console errors) are stored under `docs/screenshots/`. See [docs/SCREENSHOTS_CHECKLIST.md](docs/SCREENSHOTS_CHECKLIST.md) for details.
 
-| Screen | Placeholder |
-| :--- | :--- |
-| Home Page (Landing & Backend Status) | `![Home Page](docs/screenshots/01-home-page.png)` |
-| Farmer Dashboard (Telugu + English) | `![Farmer Dashboard](docs/screenshots/02-farmer-dashboard.png)` |
-| Product Catalog & Price Comparison | `![Product Comparison](docs/screenshots/03-product-comparison.png)` |
-| Shopping Cart & Multi-Supplier Checkout | `![Cart and Checkout](docs/screenshots/04-cart-checkout.png)` |
-| Razorpay Test Mode Payment & History | `![Payments](docs/screenshots/05-farmer-payments.png)` |
-| Delivery Tracking & Invoice PDF | `![Delivery and Invoice](docs/screenshots/06-delivery-tracking.png)` |
-| SeedLink AI Assistant (Telugu/English) | `![AI Assistant](docs/screenshots/07-ai-assistant.png)` |
-| Supplier Dashboard & Product Management | `![Supplier Dashboard](docs/screenshots/08-supplier-dashboard.png)` |
-| Admin Dashboard, Moderation & Refunds | `![Admin Dashboard](docs/screenshots/09-admin-dashboard.png)` |
+| # | Screen | Preview |
+| :--- | :--- | :--- |
+| 1 | Home Page | ![Home Page](docs/screenshots/01-home-page.png) |
+| 2 | Login & Registration (`/login/farmer`) | ![Login](docs/screenshots/02-login-registration.png) |
+| 3 | Farmer Dashboard (Telugu + English) | ![Farmer Dashboard](docs/screenshots/03-farmer-dashboard.png) |
+| 4 | Farmer Product Marketplace | ![Marketplace](docs/screenshots/04-farmer-marketplace.png) |
+| 5 | Product Details | ![Product Details](docs/screenshots/05-product-details.png) |
+| 6 | Product Comparison | ![Product Comparison](docs/screenshots/06-product-comparison.png) |
+| 7 | Shopping Cart | ![Shopping Cart](docs/screenshots/07-shopping-cart.png) |
+| 8 | Checkout | ![Checkout](docs/screenshots/08-checkout.png) |
+| 9 | Order Tracking | ![Order Tracking](docs/screenshots/09-order-tracking.png) |
+| 10 | Payment History | ![Payment History](docs/screenshots/10-payment-history.png) |
+| 11 | Supplier Dashboard | ![Supplier Dashboard](docs/screenshots/11-supplier-dashboard.png) |
+| 12 | Supplier Product Management | ![Supplier Products](docs/screenshots/12-supplier-products.png) |
+| 13 | Supplier Orders | ![Supplier Orders](docs/screenshots/13-supplier-orders.png) |
+| 14 | Admin Dashboard | ![Admin Dashboard](docs/screenshots/14-admin-dashboard.png) |
+| 15 | Admin Supplier Verification | ![Admin Verification](docs/screenshots/15-admin-supplier-verification.png) |
 
 ---
 
 ## Team Members & Project Guide
 
-> Replace the placeholders below with your actual final-year project team and guide details before submission.
+> *The names, institution, department, guide name, and academic year below were provided for documentation and should be confirmed against official university records. Replace `<placeholder>` items before final submission.*
 
-| Role | Name | Roll Number / ID | Department / Institution |
+| # | Name | Roll Number / ID | Department / Institution |
 | :--- | :--- | :--- | :--- |
-| Team Member 1 | `<Team Member 1 Name>` | `<Roll Number>` | `<Department, College Name>` |
-| Team Member 2 | `<Team Member 2 Name>` | `<Roll Number>` | `<Department, College Name>` |
-| Team Member 3 | `<Team Member 3 Name>` | `<Roll Number>` | `<Department, College Name>` |
-| Team Member 4 | `<Team Member 4 Name>` | `<Roll Number>` | `<Department, College Name>` |
+| 1 | MALKANNA PALLAVI | `<Roll Number — pending confirmation>` | CSE, Chaitanya (Deemed to be University) |
+| 2 | CHELKALA ANSIKA REDDY | `<Roll Number — pending confirmation>` | CSE, Chaitanya (Deemed to be University) |
+| 3 | SAILI LAKSHMI KALYANI | `<Roll Number — pending confirmation>` | CSE, Chaitanya (Deemed to be University) |
+| 4 | GANDU HARISHIN KUMAR | `<Roll Number — pending confirmation>` | CSE, Chaitanya (Deemed to be University) |
+| 5 | SANA GUNA CHAITANYA | `<Roll Number — pending confirmation>` | CSE, Chaitanya (Deemed to be University) |
 
-- **Project Guide:** `<Project Guide Name>`, `<Designation>`, `<Department, College Name>`
-- **Academic Year:** `<Academic Year>`
+- **Project Guide:** Dr. E. Aravind, `<Designation / Qualifications — pending confirmation>`, Department of Computer Science and Engineering (CSE), Chaitanya (Deemed to be University)
+- **Academic Year:** 2026–2027 *(pending official confirmation)*
+
+---
+
+## Project Documentation
+
+| Document | Purpose |
+| :--- | :--- |
+| [docs/PROJECT_ABSTRACT.md](docs/PROJECT_ABSTRACT.md) | Concise academic abstract & missing confirmation list |
+| [docs/PROBLEM_STATEMENT_AND_OBJECTIVES.md](docs/PROBLEM_STATEMENT_AND_OBJECTIVES.md) | Existing system, problem statement, objectives, scope & limitations |
+| [docs/MODULE_DOCUMENTATION.md](docs/MODULE_DOCUMENTATION.md) | Detailed breakdown of all 12 implemented SeedLink modules |
+| [docs/TECHNOLOGY_STACK.md](docs/TECHNOLOGY_STACK.md) | Verified package versions, architecture & communication flow |
+| [docs/FUTURE_ENHANCEMENTS.md](docs/FUTURE_ENHANCEMENTS.md) | Realistic future improvements (clearly separated from implemented features) |
+| [docs/ARCHITECTURE_AND_UML.md](docs/ARCHITECTURE_AND_UML.md) | Architecture, Use Case, Class, Sequence & Activity diagrams (`docs/diagrams/`) |
+| [docs/DATABASE_DOCUMENTATION.md](docs/DATABASE_DOCUMENTATION.md) | MongoDB schema reference for all 10 Mongoose models & ER diagram |
+| [docs/DFD_DOCUMENTATION.md](docs/DFD_DOCUMENTATION.md) | Level 0, Level 1, and Level 2 Data Flow Diagrams |
+| [docs/TESTING_DOCUMENTATION.md](docs/TESTING_DOCUMENTATION.md) | Verified test cases across Phases 1–10 |
+| [docs/BUG_FIX_REPORT.md](docs/BUG_FIX_REPORT.md) | Root-cause analysis & retest log for 12 fixed bugs |
+| [docs/SCREENSHOTS_CHECKLIST.md](docs/SCREENSHOTS_CHECKLIST.md) | Inventory of all 15 captured PNG screenshots |
+| [docs/PROJECT_DEMO_GUIDE.md](docs/PROJECT_DEMO_GUIDE.md) | Step-by-step final-year viva & demonstration script |
+| [docs/FINAL_QA_REPORT.md](docs/FINAL_QA_REPORT.md) | Final QA report, advisories & database audit summary |
+| [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) | Release checklist, DB cleanup plan & Mongoose 9 upgrade guide |
 
 ---
 
