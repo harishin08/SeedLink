@@ -175,11 +175,13 @@ function FarmerDeliveryTrackingPage() {
         ) : (
           <div className="space-y-6">
             {deliveries.map((del) => {
+              const orderStatus = del.order?.status;
+              const isOrderClosed = ['cancelled', 'rejected'].includes(orderStatus);
               const currentIdx = getStepIndex(del.status);
               const canConfirmReceipt =
                 ['out_for_delivery', 'delivered'].includes(del.status) &&
                 !del.farmerReceiptConfirmation?.confirmed &&
-                !['cancelled', 'rejected'].includes(del.order?.status);
+                !isOrderClosed;
               const delVoice = `ఆర్డర్ నంబర్ ${del.orderNumber}. డెలివరీ స్థితి ${del.status.replace(
                 /_/g,
                 ' '
@@ -200,7 +202,15 @@ function FarmerDeliveryTrackingPage() {
                         <h2 className="text-lg font-extrabold text-slate-900">
                           Order {del.orderNumber}
                         </h2>
-                        <DeliveryStatusBadge status={del.status} bilingual />
+                        {isOrderClosed ? (
+                          <span className="inline-flex items-center rounded-full border border-red-300 bg-red-100 px-3 py-1 text-xs font-bold capitalize text-red-900">
+                            {orderStatus === 'rejected'
+                              ? 'తిరస్కరించబడింది • Order Rejected'
+                              : 'రద్దు చేయబడింది • Order Cancelled'}
+                          </span>
+                        ) : (
+                          <DeliveryStatusBadge status={del.status} bilingual />
+                        )}
                       </div>
                       <p className="mt-1 text-xs font-medium text-slate-600">
                         వ్యాపారి • Supplier:{' '}
@@ -242,7 +252,13 @@ function FarmerDeliveryTrackingPage() {
                   </div>
 
                   {/* Visual 6-step Timeline */}
-                  {!['failed', 'returned'].includes(del.status) ? (
+                  {isOrderClosed ? (
+                    <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-900">
+                      {orderStatus === 'rejected'
+                        ? 'వ్యాపారి ఈ ఆర్డర్‌ను తిరస్కరించారు కాబట్టి డెలివరీ లేదు • Delivery closed because the supplier rejected this order.'
+                        : 'ఈ ఆర్డర్ రద్దు చేయబడింది కాబట్టి డెలివరీ లేదు • Delivery closed because this order was cancelled.'}
+                    </div>
+                  ) : !['failed', 'returned'].includes(del.status) ? (
                     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
                       {TIMELINE_STEPS.map((step, idx) => {
                         const completed = currentIdx >= idx;
@@ -355,6 +371,7 @@ function FarmerDeliveryTrackingPage() {
         message={`ఆర్డర్ ${confirmTarget?.orderNumber} లోని సరుకులన్నీ మీకు సురక్షితంగా అందాయా? Did you receive all items?`}
         confirmLabel="Yes, I Received My Order"
         cancelLabel="ఇంకా లేదు • Not Yet"
+        confirmTone="success"
         loading={confirming}
         onConfirm={handleConfirmReceipt}
         onCancel={() => setConfirmTarget(null)}

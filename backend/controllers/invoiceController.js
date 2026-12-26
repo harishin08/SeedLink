@@ -153,7 +153,12 @@ const canAccessOrderInvoice = (orderOrInvoice, user) => {
  */
 export const getInvoices = async (req, res, next) => {
   try {
-    const orderFilter = {};
+    const orderFilter = {
+      $or: [
+        { status: { $nin: ['cancelled', 'rejected'] } },
+        { paymentStatus: { $in: ['paid', 'refunded', 'partially_refunded'] } },
+      ],
+    };
     if (req.user.role === 'farmer') orderFilter.farmer = req.user._id;
     if (req.user.role === 'supplier') orderFilter.supplier = req.user._id;
 
@@ -161,7 +166,11 @@ export const getInvoices = async (req, res, next) => {
     if (q && typeof q === 'string' && q.trim()) {
       const escaped = q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const regex = new RegExp(escaped, 'i');
-      orderFilter.$or = [{ orderNumber: regex }, { checkoutGroupId: regex }];
+      orderFilter.$and = [
+        { $or: orderFilter.$or },
+        { $or: [{ orderNumber: regex }, { checkoutGroupId: regex }] },
+      ];
+      delete orderFilter.$or;
     }
 
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
@@ -228,6 +237,16 @@ export const getInvoiceByOrderId = async (req, res, next) => {
       });
     }
 
+    if (
+      ['cancelled', 'rejected'].includes(order.status) &&
+      !['paid', 'refunded', 'partially_refunded'].includes(order.paymentStatus)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: `No invoice is available for an unpaid ${order.status} order.`,
+      });
+    }
+
     const invoice = await ensureInvoiceForOrder(orderId);
 
     return res.status(200).json({
@@ -266,6 +285,16 @@ export const downloadInvoicePdf = async (req, res, next) => {
       return res.status(403).json({
         success: false,
         message: 'Access denied. You cannot download another user’s invoice.',
+      });
+    }
+
+    if (
+      ['cancelled', 'rejected'].includes(order.status) &&
+      !['paid', 'refunded', 'partially_refunded'].includes(order.paymentStatus)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: `No invoice is available for an unpaid ${order.status} order.`,
       });
     }
 

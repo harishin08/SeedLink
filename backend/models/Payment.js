@@ -1,6 +1,63 @@
 import mongoose from 'mongoose';
 import { PAYMENT_METHODS, PAYMENT_STATUSES } from './Order.js';
 
+export const REFUND_STATUSES = ['created', 'processed', 'failed'];
+
+const refundEntrySchema = new mongoose.Schema(
+  {
+    refundId: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    idempotencyKey: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    amount: {
+      type: Number,
+      required: true,
+      min: [0.01, 'Refund amount must be positive'],
+    },
+    amountInPaise: {
+      type: Number,
+      required: true,
+      min: [1, 'Refund amount in paise must be positive'],
+    },
+    reason: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: '',
+    },
+    status: {
+      type: String,
+      enum: REFUND_STATUSES,
+      default: 'created',
+    },
+    initiatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    createdAt: {
+      type: Date,
+      default: Date.now,
+    },
+    processedAt: {
+      type: Date,
+      default: null,
+    },
+    failureReason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+  },
+  { _id: false }
+);
+
 const paymentHistoryEntrySchema = new mongoose.Schema(
   {
     status: {
@@ -141,6 +198,14 @@ const paymentSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       min: 0,
+    },
+    refunds: {
+      type: [refundEntrySchema],
+      default: [],
+    },
+    refundLockAt: {
+      type: Date,
+      default: null,
     },
     failureCode: {
       type: String,

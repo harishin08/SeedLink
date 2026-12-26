@@ -1,0 +1,33 @@
+sequenceDiagram
+    actor U as User (Farmer / Supplier / Admin)
+    participant FE as React Frontend
+    participant API as Express Auth Routes
+    participant RL as authRateLimiter
+    participant DB as MongoDB (User)
+
+    U->>FE: Enter email/mobile and password
+    FE->>API: POST /api/auth/{role}/login
+    API->>RL: Check IP rate limit (20 / 15 min)
+    RL-->>API: Allowed
+    API->>DB: Find user by email or mobile (+password)
+    DB-->>API: User document
+    API->>API: bcrypt.compare(password, hash) & verify role
+    alt Invalid credentials or wrong role
+        API-->>FE: 401 / 403 JSON error
+        FE-->>U: Display error alert
+    else Valid credentials
+        API->>API: Sign JWT (id, role, expiresIn)
+        API-->>FE: 200 OK + Set-Cookie seedlink_token (HttpOnly, SameSite=Lax)
+        FE-->>U: Update AuthContext & redirect to role dashboard
+    end
+
+    Note over FE,API: Protected Requests
+    FE->>API: GET /api/auth/me (with cookie)
+    API->>API: protect middleware verifies JWT & reloads user
+    API-->>FE: 200 OK (sanitized user, no password)
+
+    Note over U,API: Logout
+    U->>FE: Click Logout
+    FE->>API: POST /api/auth/logout
+    API-->>FE: 200 OK (clearCookie seedlink_token)
+    FE-->>U: Clear session & navigate to home/login

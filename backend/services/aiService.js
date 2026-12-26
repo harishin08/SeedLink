@@ -173,7 +173,7 @@ const getFarmerOrdersAndDeliveries = async (farmerId, args = {}) => {
     farmer: farmerId,
     order: { $in: orders.map((o) => o._id) },
   })
-    .select('order status trackingNumber courierName estimatedDeliveryDate')
+    .select('order status trackingNumber partnerName estimatedDeliveryDate')
     .lean();
 
   const deliveryMap = new Map(
@@ -199,7 +199,7 @@ const getFarmerOrdersAndDeliveries = async (farmerId, args = {}) => {
       orderDate: ord.orderDate,
       deliveryStatus: del?.status || 'pending',
       trackingNumber: del?.trackingNumber || '',
-      courierName: del?.courierName || '',
+      courierName: del?.partnerName || '',
       estimatedDeliveryDate: del?.estimatedDeliveryDate || null,
     };
   });
@@ -242,9 +242,9 @@ const getFarmerCartSummary = async (farmerId) => {
 
 const getFarmerInvoices = async (farmerId) => {
   const invoices = await Invoice.find({ farmer: farmerId })
-    .sort({ issuedAt: -1, createdAt: -1 })
+    .sort({ invoiceDate: -1, createdAt: -1 })
     .limit(5)
-    .select('invoiceNumber orderNumber order finalAmount paymentStatus issuedAt')
+    .select('invoiceNumber orderNumber order finalAmount paymentStatus invoiceDate')
     .lean();
 
   return invoices.map((inv) => ({
@@ -254,7 +254,7 @@ const getFarmerInvoices = async (farmerId) => {
     orderNumber: inv.orderNumber,
     finalAmount: roundCurrency(inv.finalAmount),
     paymentStatus: inv.paymentStatus,
-    issuedAt: inv.issuedAt,
+    invoiceDate: inv.invoiceDate,
   }));
 };
 

@@ -294,7 +294,9 @@ function AdminDeliveriesPage() {
           <div className="space-y-4">
             {deliveries.map((del) => {
               const orderStatus = del.order?.status;
-              const isOrderClosed = ['cancelled', 'rejected'].includes(orderStatus);
+              const isOrderMissing = !del.order?._id;
+              const isOrderClosed =
+                isOrderMissing || ['cancelled', 'rejected'].includes(orderStatus);
               const canAssign =
                 !isOrderClosed && !['delivered', 'returned'].includes(del.status);
               const canUpdateStatus =
@@ -318,7 +320,18 @@ function AdminDeliveriesPage() {
                         <span className="text-base font-extrabold text-slate-900">
                           {del.orderNumber}
                         </span>
-                        <DeliveryStatusBadge status={del.status} />
+                        {['cancelled', 'rejected'].includes(orderStatus) ? (
+                          <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-red-800">
+                            Order {orderStatus}
+                          </span>
+                        ) : (
+                          <DeliveryStatusBadge status={del.status} />
+                        )}
+                        {isOrderMissing && (
+                          <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-semibold text-red-800">
+                            Order Missing
+                          </span>
+                        )}
                         {del.shipmentPreparation?.readyForPickup && (
                           <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-[11px] font-semibold text-green-800">
                             Supplier Ready for Pickup

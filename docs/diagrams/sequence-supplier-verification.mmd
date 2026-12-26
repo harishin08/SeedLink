@@ -1,0 +1,39 @@
+sequenceDiagram
+    actor S as Supplier
+    actor A as Admin
+    participant FE as React Frontend
+    participant API as Express API
+    participant Multer as uploadSupplierLicense
+    participant Disk as uploads/licenses (Private)
+    participant DB as MongoDB (User)
+
+    S->>FE: Fill registration form & select license file
+    FE->>API: POST /api/auth/supplier/register (multipart/form-data)
+    API->>Multer: Validate MIME & ext (.pdf/.jpg/.jpeg/.png/.webp, <=5 MB)
+    alt Invalid file or missing fields
+        Multer-->>API: 400 Error (remove temp file)
+        API-->>FE: 400 JSON error
+    else Valid upload
+        Multer->>Disk: Save randomized filename privately
+        API->>DB: Create User (role=supplier, approvalStatus=pending)
+        DB-->>API: Saved supplier document
+        API-->>FE: 201 Created (pending verification notice)
+    end
+
+    Note over S,API: Pending Access Gate
+    S->>API: POST /api/supplier/products
+    API->>API: requireApprovedSupplier checks approvalStatus
+    API-->>S: 403 Forbidden (Admin approval required)
+
+    Note over A,DB: Admin Verification
+    A->>FE: Open /admin/dashboard
+    FE->>API: GET /api/auth/admin/stats
+    API->>DB: Fetch counts & pending supplier queue
+    DB-->>API: Pending suppliers list
+    API-->>FE: 200 OK
+    A->>FE: Click Approve or Reject
+    FE->>API: PATCH /api/auth/admin/suppliers/:id/status
+    API->>API: Validate ObjectId & status enum
+    API->>DB: Update supplierDetails.approvalStatus & approvalNotes
+    DB-->>API: Updated supplier
+    API-->>FE: 200 OK (status updated)

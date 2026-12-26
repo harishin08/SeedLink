@@ -1,0 +1,57 @@
+flowchart TB
+    Farmer["Farmer"]
+    Admin["Admin"]
+    RZP["Razorpay Test API"]
+
+    subgraph CheckoutFlow["5.0 Detailed Cart, Checkout & Payment Flow"]
+        P51(("5.1 Validate Cart & Stock"))
+        P52(("5.2 Check Idempotency Key"))
+        P53(("5.3 Atomic Stock Decrement"))
+        P54(("5.4 Split Orders by Supplier"))
+        P55(("5.5 Create Payment & Delivery Records"))
+        P56(("5.6 Create Razorpay Gateway Order"))
+        P57(("5.7 Verify HMAC Signature / Webhook"))
+        P58(("5.8 Sync Orders & Invoices Paid"))
+        P59(("5.9 Initiate Refund & Lock Control"))
+    end
+
+    D_Cart[("Carts")]
+    D_Prod[("Products")]
+    D_Sub[("CheckoutSubmissions")]
+    D_Ord[("Orders")]
+    D_Pay[("Payments")]
+    D_Del[("Deliveries")]
+    D_Inv[("Invoices")]
+    D_WH[("WebhookEvents")]
+
+    Farmer --> P51
+    P51 <--> D_Cart
+    P51 <--> D_Prod
+    P51 --> P52
+    P52 <--> D_Sub
+    P52 -- "Unique key" --> P53
+    P53 <--> D_Prod
+    P53 --> P54
+    P54 --> D_Ord
+    P54 --> P55
+    P55 --> D_Pay
+    P55 --> D_Del
+    P55 --> D_Sub
+    P55 -- "Clear items" --> D_Cart
+
+    Farmer -- "Pay Online" --> P56
+    P56 <--> RZP
+    P56 --> D_Pay
+
+    RZP -- "Signature / Webhook" --> P57
+    P57 <--> D_WH
+    P57 -- "Verified" --> P58
+    P58 --> D_Pay
+    P58 --> D_Ord
+    P58 --> D_Inv
+
+    Admin -- "Full / Partial Refund" --> P59
+    P59 <--> RZP
+    P59 --> D_Pay
+    P59 --> D_Ord
+    P59 --> D_Inv

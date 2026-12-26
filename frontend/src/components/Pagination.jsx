@@ -1,7 +1,7 @@
 /**
  * Accessible pagination bar for product catalog results.
  */
-function Pagination({ page, totalPages, total, onPageChange }) {
+function Pagination({ page, totalPages, total, itemLabel = 'items', onPageChange }) {
   if (totalPages <= 1) return null;
 
   const pages = Array.from({ length: totalPages }, (_, idx) => idx + 1);
@@ -11,7 +11,7 @@ function Pagination({ page, totalPages, total, onPageChange }) {
       <p className="text-xs font-medium text-slate-600">
         Page <span className="font-bold text-slate-900">{page}</span> of{' '}
         <span className="font-bold text-slate-900">{totalPages}</span> ({total}{' '}
-        products)
+        {itemLabel})
       </p>
 
       <nav aria-label="Pagination" className="flex items-center gap-1.5">

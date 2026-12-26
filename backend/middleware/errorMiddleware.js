@@ -19,6 +19,9 @@ export const errorHandler = (err, req, res, next) => {
     message = Object.values(err.errors || {})
       .map((e) => e.message)
       .join(' ') || message;
+  } else if (err.name === 'CastError') {
+    statusCode = 400;
+    message = `Invalid ${err.path || 'identifier'} format.`;
   } else if (err.code === 11000) {
     statusCode = 409;
     message = 'Duplicate value violates unique constraint.';

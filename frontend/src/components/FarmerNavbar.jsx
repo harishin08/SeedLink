@@ -44,7 +44,7 @@ function FarmerNavbar({ onOpenSidebar, searchQuery = '', onSearch }) {
           </Link>
         </div>
 
-        <div className="hidden max-w-md flex-1 md:block">
+        <div className="hidden min-w-0 max-w-md flex-1 lg:block">
           <SearchBar
             compact
             initialValue={searchQuery}
@@ -58,7 +58,7 @@ function FarmerNavbar({ onOpenSidebar, searchQuery = '', onSearch }) {
             <>
               <Link
                 to="/farmer/help"
-                className="hidden min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-green-50 sm:inline-flex"
+                className="hidden min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-green-50 lg:inline-flex"
               >
                 <img
                   src={FARMER_VISUALS.helpSupport.src}
@@ -75,7 +75,7 @@ function FarmerNavbar({ onOpenSidebar, searchQuery = '', onSearch }) {
 
               <Link
                 to="/farmer/orders"
-                className="hidden min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-green-50 md:inline-flex"
+                className="hidden min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-green-50 lg:inline-flex"
               >
                 <img
                   src={FARMER_VISUALS.myOrders.src}
@@ -140,8 +140,8 @@ function FarmerNavbar({ onOpenSidebar, searchQuery = '', onSearch }) {
         </div>
       </div>
 
-      {/* Mobile search bar */}
-      <div className="border-t border-green-50 px-4 py-2.5 md:hidden">
+      {/* Mobile & tablet search bar */}
+      <div className="border-t border-green-50 px-4 py-2.5 lg:hidden">
         <SearchBar
           compact
           initialValue={searchQuery}

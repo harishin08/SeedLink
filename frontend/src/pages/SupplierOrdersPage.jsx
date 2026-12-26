@@ -372,14 +372,19 @@ function SupplierOrdersPage() {
 
                   {/* Validated Fulfilment Actions */}
                   <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 pt-3">
-                    <a
-                      href={getInvoiceDownloadUrl(order._id)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      Invoice PDF
-                    </a>
+                    {(!['cancelled', 'rejected'].includes(order.status) ||
+                      ['paid', 'refunded', 'partially_refunded'].includes(
+                        order.paymentStatus
+                      )) && (
+                      <a
+                        href={getInvoiceDownloadUrl(order._id)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Invoice PDF
+                      </a>
+                    )}
                     <Link
                       to="/supplier/deliveries"
                       className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"

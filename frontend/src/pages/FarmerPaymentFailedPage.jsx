@@ -32,7 +32,17 @@ function FarmerPaymentFailedPage() {
     const load = async () => {
       try {
         const res = await getPaymentByCheckoutGroup(checkoutGroupId);
-        if (active) setData(res);
+        if (!active) return;
+        if (['paid', 'refunded', 'partially_refunded'].includes(res.payment?.status)) {
+          navigate(
+            `/farmer/payment/success?checkoutGroupId=${encodeURIComponent(
+              checkoutGroupId
+            )}`,
+            { replace: true }
+          );
+          return;
+        }
+        setData(res);
       } catch (err) {
         if (active) setError(err.message);
       } finally {
@@ -43,7 +53,7 @@ function FarmerPaymentFailedPage() {
     return () => {
       active = false;
     };
-  }, [checkoutGroupId]);
+  }, [checkoutGroupId, navigate]);
 
   const handleSwitchToCod = async () => {
     setSwitchingCod(true);

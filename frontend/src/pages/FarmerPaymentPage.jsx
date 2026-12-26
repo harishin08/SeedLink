@@ -52,7 +52,7 @@ function FarmerPaymentPage() {
     try {
       const res = await getPaymentByCheckoutGroup(checkoutGroupId);
       setPaymentData(res);
-      if (res.payment?.status === 'paid') {
+      if (['paid', 'refunded', 'partially_refunded'].includes(res.payment?.status)) {
         navigate(
           `/farmer/payment/success?checkoutGroupId=${encodeURIComponent(
             checkoutGroupId
@@ -322,7 +322,13 @@ function FarmerPaymentPage() {
           </div>
         </section>
 
-        <div className="text-center">
+        <div className="flex flex-wrap items-center justify-center gap-5">
+          <Link
+            to="/farmer/payments"
+            className="text-sm font-bold text-green-800 hover:underline"
+          >
+            చెల్లింపు చరిత్ర • Payment History
+          </Link>
           <Link
             to="/farmer/orders"
             className="text-sm font-bold text-slate-700 hover:text-green-800 hover:underline"

@@ -1,0 +1,50 @@
+flowchart TB
+    subgraph Client["Client Tier (Browser)"]
+        UI["React 19 + Vite + Tailwind CSS v4 (Port 5173)"]
+        Voice["Web Speech API (Telugu / English Voice I/O)"]
+        RzpSDK["Razorpay Checkout.js (Test Mode Popup)"]
+        UI <--> Voice
+        UI <--> RzpSDK
+    end
+
+    subgraph API["Application Tier (Node.js + Express.js, Port 5000)"]
+        Sec["Security Headers, CORS, Cookie Parser, Rate Limiters"]
+        RawWH["Raw-Body Webhook Route (/api/payments/webhook)"]
+        AuthMW["Auth & RBAC Middleware (protect, authorizeRoles, requireApprovedSupplier)"]
+        Routes["REST API Route Modules (/api/auth, /products, /supplier, /admin, /cart, /orders, /payments, /deliveries, /invoices, /ai)"]
+        Upload["Multer Upload Middleware (products public, licenses private)"]
+        PDF["PDFKit Invoice Generator"]
+        AISvc["SeedLink AI Service (Tool Calling)"]
+
+        Sec --> RawWH
+        Sec --> AuthMW
+        AuthMW --> Routes
+        Routes --> Upload
+        Routes --> PDF
+        Routes --> AISvc
+    end
+
+    subgraph Data["Data & File Storage Tier"]
+        Mongo[("MongoDB Atlas (10 Mongoose Collections)")]
+        ProdDir["Disk: backend/uploads/products/ (Static)"]
+        LicDir["Disk: backend/uploads/licenses/ (Private)"]
+    end
+
+    subgraph External["External Services"]
+        RzpAPI["Razorpay REST API (Test Mode Orders & Refunds)"]
+        OpenAI["OpenAI Responses API (gpt-4o-mini)"]
+        SMTP["Optional SMTP Server (Nodemailer Reset Emails)"]
+    end
+
+    UI -- "HTTP/JSON + HttpOnly JWT Cookie (Vite Proxy /api)" --> Sec
+    UI -- "GET /uploads/products/*" --> ProdDir
+    RzpSDK -- "Test Mode Checkout" --> RzpAPI
+    RzpAPI -- "Signed Webhook POST" --> RawWH
+    Routes --> Mongo
+    RawWH --> Mongo
+    AISvc --> Mongo
+    Upload --> ProdDir
+    Upload --> LicDir
+    Routes -- "Orders, Refunds, HMAC Verify" --> RzpAPI
+    AISvc -- "Prompts + Tool Results" --> OpenAI
+    Routes -- "Password Reset Link" --> SMTP

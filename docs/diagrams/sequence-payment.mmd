@@ -1,0 +1,52 @@
+sequenceDiagram
+    actor F as Farmer
+    actor A as Admin
+    participant FE as React Frontend
+    participant API as Express Payment API
+    participant RZP as Razorpay Test API
+    participant DB as MongoDB (Payment, Order, Invoice, WebhookEvent)
+
+    F->>FE: Click Pay Online on /farmer/payment/:checkoutGroupId
+    FE->>API: POST /api/payments/create-order (checkoutGroupId)
+    API->>DB: Load active Orders & compute trusted amountInPaise
+    API->>RZP: orders.create(amountInPaise, INR, receipt)
+    RZP-->>API: razorpayOrderId (order_...)
+    API->>DB: Save Payment (status=processing, razorpayOrderId)
+    API-->>FE: 200 OK (public keyId only, razorpayOrderId, amountInPaise)
+
+    FE->>RZP: Open Razorpay Checkout.js popup (Test Mode)
+    alt User completes payment
+        RZP-->>FE: razorpay_order_id, razorpay_payment_id, razorpay_signature
+        FE->>API: POST /api/payments/verify
+        API->>API: Verify HMAC-SHA256 with RAZORPAY_KEY_SECRET
+        alt Invalid signature
+            API->>DB: Mark failed (INVALID_SIGNATURE)
+            API-->>FE: 400 Invalid signature
+        else Valid signature
+            API->>DB: Transaction: Payment=paid, Orders=paid, Invoices=paid
+            API-->>FE: 200 OK
+            FE-->>F: Redirect to /farmer/payment/success
+        end
+    else User cancels or payment fails
+        FE->>API: POST /api/payments/failure (cancelled or errorCode)
+        API->>DB: Set Payment=pending (cancelled) or failed
+        API-->>FE: 200 OK
+        FE-->>F: Show retry / switch to COD options
+    end
+
+    opt Signed Webhook (when RAZORPAY_WEBHOOK_SECRET configured)
+        RZP->>API: POST /api/payments/webhook (raw Buffer + x-razorpay-signature)
+        API->>API: Verify raw-body HMAC-SHA256
+        API->>DB: Insert WebhookEvent (idempotent unique eventId) & sync status
+        API-->>RZP: 200 OK
+    end
+
+    opt Admin Refund
+        A->>FE: Submit full/partial refund on /admin/payments
+        FE->>API: POST /api/payments/:paymentId/refund
+        API->>DB: Acquire refundLockAt
+        API->>RZP: payments.refund(razorpayPaymentId, amountInPaise)
+        RZP-->>API: Refund object (rfnd_...)
+        API->>DB: Record refund, recompute status (partially_refunded/refunded), release lock
+        API-->>FE: 200 OK
+    end

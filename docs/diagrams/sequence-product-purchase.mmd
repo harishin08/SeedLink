@@ -1,0 +1,34 @@
+sequenceDiagram
+    actor F as Farmer
+    participant FE as React Frontend
+    participant API as Express API
+    participant DB as MongoDB Transaction
+
+    F->>FE: Browse /search /compare approved products
+    FE->>API: GET /api/products & /api/products/compare
+    API->>DB: Query verificationStatus=approved & isPublished=true
+    DB-->>API: Sanitized products & effective unit prices
+    API-->>FE: 200 OK
+
+    F->>FE: Add product to cart
+    FE->>API: POST /api/cart/items (productId, quantity)
+    API->>DB: Validate purchasability & live stock, save Cart
+    DB-->>API: Updated Cart
+    API-->>FE: 200 OK
+
+    F->>FE: Enter delivery address, choose COD or Razorpay, submit
+    FE->>API: POST /api/orders/checkout (deliveryAddress, paymentMethod, idempotencyKey)
+    API->>DB: Begin MongoDB transaction
+    DB-->>API: Verify idempotencyKey not in CheckoutSubmission
+    DB-->>API: Atomically decrement Product.stockQuantity ($gte qty)
+    API->>DB: Group cart items by supplier & create Order(s)
+    API->>DB: Create unified Payment (checkoutGroupId) & link Orders
+    API->>DB: Create isolated Delivery record per Order
+    API->>DB: Save CheckoutSubmission & clear Cart.items
+    API->>DB: Commit transaction
+    API-->>FE: 201 Created (checkoutGroupId, grandTotal, orders, payment)
+    alt paymentMethod == razorpay
+        FE-->>F: Navigate to /farmer/payment/:checkoutGroupId
+    else paymentMethod == cod
+        FE-->>F: Show Order Confirmed screen
+    end

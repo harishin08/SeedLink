@@ -20,6 +20,7 @@ import FarmerCheckoutPage from './pages/FarmerCheckoutPage';
 import FarmerOrdersPage from './pages/FarmerOrdersPage';
 import FarmerOrderDetailPage from './pages/FarmerOrderDetailPage';
 import FarmerPaymentPage from './pages/FarmerPaymentPage';
+import FarmerPaymentsPage from './pages/FarmerPaymentsPage';
 import FarmerPaymentSuccessPage from './pages/FarmerPaymentSuccessPage';
 import FarmerPaymentFailedPage from './pages/FarmerPaymentFailedPage';
 import FarmerDeliveryTrackingPage from './pages/FarmerDeliveryTrackingPage';
@@ -144,6 +145,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['farmer']}>
                 <FarmerOrderDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/farmer/payments"
+            element={
+              <ProtectedRoute allowedRoles={['farmer']}>
+                <FarmerPaymentsPage />
               </ProtectedRoute>
             }
           />

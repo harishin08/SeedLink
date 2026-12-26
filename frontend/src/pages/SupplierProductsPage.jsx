@@ -423,6 +423,7 @@ function SupplierProductsPage() {
               page={pagination.page}
               totalPages={pagination.totalPages}
               total={pagination.total}
+              itemLabel="products"
               onPageChange={(nextPage) =>
                 setFilters((prev) => ({ ...prev, page: nextPage }))
               }

@@ -121,7 +121,9 @@ function FarmerOrderDetailPage() {
 
           <div className="flex flex-wrap gap-2">
             {order.paymentMethod === 'razorpay' &&
-              order.paymentStatus !== 'paid' &&
+              !['paid', 'refunded', 'partially_refunded'].includes(
+                order.paymentStatus
+              ) &&
               !['cancelled', 'rejected'].includes(order.status) && (
                 <Link
                   to={`/farmer/payment/${encodeURIComponent(
@@ -150,19 +152,24 @@ function FarmerOrderDetailPage() {
               <span>డెలివరీ ట్రాకింగ్ • Track Delivery</span>
             </Link>
 
-            <a
-              href={getInvoiceDownloadUrl(order._id)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
-            >
-              <img
-                src={FARMER_VISUALS.invoices.src}
-                alt={FARMER_VISUALS.invoices.alt}
-                className="h-5 w-7 rounded object-cover"
-              />
-              <span>బిల్లు PDF • Download Invoice</span>
-            </a>
+            {(!['cancelled', 'rejected'].includes(order.status) ||
+              ['paid', 'refunded', 'partially_refunded'].includes(
+                order.paymentStatus
+              )) && (
+              <a
+                href={getInvoiceDownloadUrl(order._id)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
+              >
+                <img
+                  src={FARMER_VISUALS.invoices.src}
+                  alt={FARMER_VISUALS.invoices.alt}
+                  className="h-5 w-7 rounded object-cover"
+                />
+                <span>బిల్లు PDF • Download Invoice</span>
+              </a>
+            )}
 
             {order.status === 'pending' && (
               <button
@@ -235,6 +242,27 @@ function FarmerOrderDetailPage() {
                 ఆర్డర్ రద్దు చేయబడింది • Order Cancelled
               </p>
               <p className="mt-0.5 text-xs">{order.cancellationInfo.reason}</p>
+            </div>
+          )}
+
+          {['refunded', 'partially_refunded'].includes(order.paymentStatus) && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-purple-200 bg-purple-50 p-4 text-xs text-purple-950">
+              <div>
+                <p className="font-extrabold">
+                  {order.paymentStatus === 'refunded'
+                    ? 'వాపసు పూర్తయింది • Payment Refunded'
+                    : 'కొంత వాపసు జరిగింది • Payment Partially Refunded'}
+                </p>
+                <p className="mt-0.5">
+                  చెల్లింపు చరిత్రలో మీ రిఫండ్ ఐడి మరియు పూర్తి వివరాలు చూడవచ్చు.
+                </p>
+              </div>
+              <Link
+                to="/farmer/payments"
+                className="rounded-lg border border-purple-300 bg-white px-3 py-1.5 font-bold text-purple-900 hover:bg-purple-100"
+              >
+                చెల్లింపు వివరాలు • Payment History
+              </Link>
             </div>
           )}
 

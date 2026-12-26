@@ -1,0 +1,26 @@
+flowchart LR
+    Farmer["Farmer"]
+    Supplier["Supplier"]
+    Admin["Admin"]
+    Razorpay["Razorpay Test Gateway"]
+    OpenAI["OpenAI API"]
+    SMTP["SMTP Server (Optional)"]
+
+    System(("0.0 SeedLink Verified Seeds & Fertilizer Platform"))
+
+    Farmer -- "Registration, login, search, compare, cart, checkout, AI queries, receipt confirm" --> System
+    System -- "Verified catalog, orders, delivery tracking, PDF invoices, payment & AI responses" --> Farmer
+
+    Supplier -- "Registration + license doc, profile updates, products + images, stock, order/shipment updates" --> System
+    System -- "Approval status, supplier orders, delivery prep info, PDF invoices" --> Supplier
+
+    Admin -- "Admin login, supplier/product decisions, COD collect, refunds, delivery assignment/status" --> System
+    System -- "Platform stats, pending queues, order/payment/delivery records" --> Admin
+
+    System -- "Create order, refund request" --> Razorpay
+    Razorpay -- "Checkout result, signed webhook events" --> System
+
+    System -- "Prompts + scoped MongoDB tool results" --> OpenAI
+    OpenAI -- "Bilingual farming & marketplace reply" --> System
+
+    System -- "Password reset link email" --> SMTP

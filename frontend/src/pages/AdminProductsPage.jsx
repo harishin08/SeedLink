@@ -298,6 +298,7 @@ function AdminProductsPage({ defaultStatusTab = 'pending' }) {
               page={pagination.page}
               totalPages={pagination.totalPages}
               total={pagination.total}
+              itemLabel="products"
               onPageChange={(nextPage) => setPage(nextPage)}
             />
           </>

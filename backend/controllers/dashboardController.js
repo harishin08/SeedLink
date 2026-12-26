@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import User from '../models/User.js';
 import { sanitizeUser } from '../utils/tokenUtils.js';
 
@@ -49,6 +50,13 @@ export const updateSupplierApprovalStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { approvalStatus, approvalNotes } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid supplier ID format.',
+      });
+    }
 
     if (!['pending', 'approved', 'rejected'].includes(approvalStatus)) {
       return res.status(400).json({

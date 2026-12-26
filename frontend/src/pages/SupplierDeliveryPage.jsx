@@ -158,6 +158,9 @@ function SupplierDeliveryPage() {
             {deliveries.map((del) => {
               const addr = del.order?.deliveryAddress || {};
               const ready = del.shipmentPreparation?.readyForPickup;
+              const orderStatus = del.order?.status;
+              const isOrderClosed =
+                !del.order?._id || ['cancelled', 'rejected'].includes(orderStatus);
               return (
                 <article
                   key={del._id}
@@ -168,8 +171,14 @@ function SupplierDeliveryPage() {
                       <span className="text-base font-extrabold text-slate-900">
                         {del.orderNumber}
                       </span>
-                      <DeliveryStatusBadge status={del.status} />
-                      {ready && (
+                      {['cancelled', 'rejected'].includes(orderStatus) ? (
+                        <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-red-800">
+                          Order {orderStatus}
+                        </span>
+                      ) : (
+                        <DeliveryStatusBadge status={del.status} />
+                      )}
+                      {ready && !isOrderClosed && (
                         <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-[11px] font-semibold text-green-800">
                           Ready for Pickup
                         </span>
@@ -193,18 +202,26 @@ function SupplierDeliveryPage() {
                   </div>
 
                   <div className="flex shrink-0 flex-wrap gap-2">
-                    <Link
-                      to={`/supplier/orders/${del.order?._id || del.order}`}
-                      className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      Order Details
-                    </Link>
-                    <Link
-                      to={`/supplier/deliveries/${del._id}`}
-                      className="rounded-xl bg-green-700 px-4 py-2 text-xs font-semibold text-white hover:bg-green-800"
-                    >
-                      {ready ? 'View / Update Shipment' : 'Prepare Shipment'}
-                    </Link>
+                    {del.order?._id ? (
+                      <Link
+                        to={`/supplier/orders/${del.order._id}`}
+                        className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Order Details
+                      </Link>
+                    ) : (
+                      <span className="rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-500">
+                        Order Unavailable
+                      </span>
+                    )}
+                    {!isOrderClosed && (
+                      <Link
+                        to={`/supplier/deliveries/${del._id}`}
+                        className="rounded-xl bg-green-700 px-4 py-2 text-xs font-semibold text-white hover:bg-green-800"
+                      >
+                        {ready ? 'View / Update Shipment' : 'Prepare Shipment'}
+                      </Link>
+                    )}
                   </div>
                 </article>
               );

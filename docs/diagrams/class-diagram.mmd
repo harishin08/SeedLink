@@ -1,0 +1,143 @@
+classDiagram
+    class User {
+        +ObjectId _id
+        +String role
+        +String fullName
+        +String email
+        +String mobileNumber
+        +String password
+        +String state
+        +String district
+        +String village
+        +String address
+        +SupplierDetails supplierDetails
+        +comparePassword(candidate) Boolean
+    }
+
+    class Product {
+        +ObjectId _id
+        +String name
+        +String comparableGroup
+        +String category
+        +String subCategory
+        +String brand
+        +Number price
+        +Number discountPrice
+        +Number packageSize
+        +String unit
+        +Number stockQuantity
+        +ObjectId supplier
+        +String verificationStatus
+        +Boolean isPublished
+        +Review[] reviews
+        +AuditEntry[] auditTrail
+    }
+
+    class Cart {
+        +ObjectId _id
+        +ObjectId farmer
+        +CartItem[] items
+    }
+
+    class CheckoutSubmission {
+        +ObjectId _id
+        +ObjectId farmer
+        +String idempotencyKey
+        +String checkoutGroupId
+        +String[] orderNumbers
+    }
+
+    class Order {
+        +ObjectId _id
+        +String orderNumber
+        +String checkoutGroupId
+        +String idempotencyKey
+        +ObjectId farmer
+        +ObjectId supplier
+        +ObjectId payment
+        +OrderItem[] items
+        +Number orderTotal
+        +Number deliveryCharges
+        +String paymentMethod
+        +String paymentStatus
+        +String status
+    }
+
+    class Payment {
+        +ObjectId _id
+        +String checkoutGroupId
+        +ObjectId farmer
+        +ObjectId[] orders
+        +String paymentMethod
+        +String status
+        +Number amount
+        +Number amountInPaise
+        +String currency
+        +String razorpayOrderId
+        +String razorpayPaymentId
+        +Boolean razorpaySignatureVerified
+        +Number refundedAmount
+        +RefundEntry[] refunds
+        +Date refundLockAt
+    }
+
+    class Delivery {
+        +ObjectId _id
+        +ObjectId order
+        +String checkoutGroupId
+        +String orderNumber
+        +ObjectId farmer
+        +ObjectId supplier
+        +String status
+        +String partnerName
+        +String assignedPerson
+        +String partnerContact
+        +String trackingNumber
+        +Date estimatedDeliveryDate
+    }
+
+    class Invoice {
+        +ObjectId _id
+        +String invoiceNumber
+        +ObjectId order
+        +String orderNumber
+        +String checkoutGroupId
+        +ObjectId farmer
+        +ObjectId supplier
+        +Number subtotal
+        +Number deliveryCharges
+        +Number finalAmount
+        +String paymentMethod
+        +String paymentStatus
+        +Date invoiceDate
+    }
+
+    class WebhookEvent {
+        +ObjectId _id
+        +String eventId
+        +String eventType
+        +String razorpayOrderId
+        +String razorpayPaymentId
+        +Date processedAt
+    }
+
+    class AIConversation {
+        +ObjectId _id
+        +ObjectId userId
+        +String conversationId
+        +String language
+        +AIMessage[] messages
+    }
+
+    User "1" --> "0..*" Product : supplies
+    User "1" --> "0..1" Cart : owns
+    User "1" --> "0..*" CheckoutSubmission : submits
+    User "1" --> "0..*" Order : places_or_fulfils
+    User "1" --> "0..*" Payment : initiates
+    User "1" --> "0..*" AIConversation : chats
+    Cart "0..*" --> "0..*" Product : references
+    Order "1..*" --> "1" Product : snapshots
+    Payment "1" --> "1..*" Order : covers
+    Order "1" --> "1" Delivery : tracked_by
+    Order "1" --> "0..1" Invoice : billed_by
+    WebhookEvent ..> Payment : deduplicates_events_for

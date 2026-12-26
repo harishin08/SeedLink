@@ -104,14 +104,19 @@ function SupplierOrderDetailPage() {
           </Link>
 
           <div className="flex flex-wrap gap-2">
-            <a
-              href={getInvoiceDownloadUrl(order._id)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Download Invoice PDF
-            </a>
+            {(!['cancelled', 'rejected'].includes(order.status) ||
+              ['paid', 'refunded', 'partially_refunded'].includes(
+                order.paymentStatus
+              )) && (
+              <a
+                href={getInvoiceDownloadUrl(order._id)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Download Invoice PDF
+              </a>
+            )}
             {order.status === 'pending' && (
               <>
                 <button

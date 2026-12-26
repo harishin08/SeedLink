@@ -1,0 +1,142 @@
+erDiagram
+    USERS ||--o{ PRODUCTS : "supplies"
+    USERS ||--o| CARTS : "owns"
+    USERS ||--o{ CHECKOUT_SUBMISSIONS : "submits"
+    USERS ||--o{ ORDERS : "places (farmer)"
+    USERS ||--o{ ORDERS : "fulfils (supplier)"
+    USERS ||--o{ PAYMENTS : "initiates (farmer)"
+    USERS ||--o{ DELIVERIES : "receives/ships"
+    USERS ||--o{ INVOICES : "billed/seller"
+    USERS ||--o{ AI_CONVERSATIONS : "owns"
+
+    CARTS }o--o{ PRODUCTS : "contains items"
+    ORDERS }o--o{ PRODUCTS : "item snapshots"
+    PAYMENTS ||--|{ ORDERS : "covers group"
+    ORDERS ||--|| DELIVERIES : "tracked by"
+    ORDERS ||--o| INVOICES : "billed by"
+
+    USERS {
+        ObjectId _id PK
+        String role
+        String fullName
+        String email UK
+        String mobileNumber UK
+        String password
+        String state
+        String district
+        String village
+        String address
+        Object supplierDetails
+    }
+
+    PRODUCTS {
+        ObjectId _id PK
+        String name
+        String comparableGroup
+        String category
+        String subCategory
+        String brand
+        String manufacturer
+        Number price
+        Number discountPrice
+        Number packageSize
+        String unit
+        Number stockQuantity
+        ObjectId supplier FK
+        String verificationStatus
+        Boolean isPublished
+        Boolean isFeatured
+    }
+
+    CARTS {
+        ObjectId _id PK
+        ObjectId farmer FK,UK
+        Array items
+    }
+
+    CHECKOUT_SUBMISSIONS {
+        ObjectId _id PK
+        ObjectId farmer FK
+        String idempotencyKey
+        String checkoutGroupId
+        Array orderNumbers
+    }
+
+    ORDERS {
+        ObjectId _id PK
+        String orderNumber UK
+        String checkoutGroupId
+        String idempotencyKey
+        ObjectId farmer FK
+        ObjectId supplier FK
+        ObjectId payment FK
+        Number orderTotal
+        Number deliveryCharges
+        String paymentMethod
+        String paymentStatus
+        String status
+        Date orderDate
+    }
+
+    PAYMENTS {
+        ObjectId _id PK
+        String checkoutGroupId UK
+        ObjectId farmer FK
+        Array orders FK
+        String paymentMethod
+        String status
+        Number amount
+        Number amountInPaise
+        String currency
+        String razorpayOrderId UK
+        String razorpayPaymentId UK
+        Number refundedAmount
+        Date refundLockAt
+    }
+
+    DELIVERIES {
+        ObjectId _id PK
+        ObjectId order FK,UK
+        String checkoutGroupId
+        String orderNumber
+        ObjectId farmer FK
+        ObjectId supplier FK
+        String status
+        String partnerName
+        String assignedPerson
+        String trackingNumber
+        Date estimatedDeliveryDate
+    }
+
+    INVOICES {
+        ObjectId _id PK
+        String invoiceNumber UK
+        ObjectId order FK,UK
+        String orderNumber
+        String checkoutGroupId
+        ObjectId farmer FK
+        ObjectId supplier FK
+        Number subtotal
+        Number deliveryCharges
+        Number finalAmount
+        String paymentMethod
+        String paymentStatus
+        Date invoiceDate
+    }
+
+    WEBHOOK_EVENTS {
+        ObjectId _id PK
+        String eventId UK
+        String eventType
+        String razorpayOrderId
+        String razorpayPaymentId
+        Date processedAt
+    }
+
+    AI_CONVERSATIONS {
+        ObjectId _id PK
+        ObjectId userId FK
+        String conversationId
+        String language
+        Array messages
+    }

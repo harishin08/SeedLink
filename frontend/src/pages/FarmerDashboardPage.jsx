@@ -100,7 +100,7 @@ function FarmerDashboardPage() {
       visual: FARMER_VISUALS.myOrders,
     },
     {
-      to: '/farmer/orders?tab=payments',
+      to: '/farmer/payments',
       titleTe: 'చెల్లింపులు',
       titleEn: 'Payments',
       descTe: 'ఆన్‌లైన్ & నగదు చెల్లింపులు',
@@ -203,7 +203,7 @@ function FarmerDashboardPage() {
 
         {/* SeedLink AI Assistant Featured Card */}
         <section className="overflow-hidden rounded-2xl border-2 border-green-600 bg-gradient-to-r from-green-50 via-white to-emerald-50 p-5 shadow-xs sm:p-6">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div className="flex items-start gap-4">
               <img
                 src={FARMER_VISUALS.helpSupport.src}

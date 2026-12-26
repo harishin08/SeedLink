@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import {
   formatPrice,
+  getEffectivePrice,
   getSupplierName,
   isProductVerified,
 } from '../utils/productHelpers';
@@ -100,7 +101,20 @@ function PriceComparison({
                   </td>
 
                   <td className="px-4 py-3.5 font-bold text-slate-900">
-                    {formatPrice(item.price)}
+                    {(() => {
+                      const effectivePrice = getEffectivePrice(item);
+                      const hasDiscount = effectivePrice < Number(item.price);
+                      return (
+                        <div className="flex flex-col">
+                          <span>{formatPrice(effectivePrice)}</span>
+                          {hasDiscount && (
+                            <span className="text-xs font-medium text-slate-400 line-through">
+                              {formatPrice(item.price)}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </td>
 
                   <td className="px-4 py-3.5 font-semibold text-green-800">

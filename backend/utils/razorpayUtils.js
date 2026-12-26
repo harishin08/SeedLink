@@ -68,6 +68,52 @@ export const createGatewayOrder = async ({
   };
 };
 
+/**
+ * Initiates a full or partial refund through Razorpay Payments Refund API,
+ * or returns a deterministic refund object during automated test simulation.
+ */
+export const createGatewayRefund = async ({
+  razorpayPaymentId,
+  amountInPaise,
+  notes = {},
+}) => {
+  const { keyId, keySecret, isConfigured, isSimulationMode } =
+    getRazorpayConfig();
+
+  if (isSimulationMode) {
+    return {
+      id: `rfnd_test_${crypto.randomBytes(6).toString('hex')}`,
+      payment_id: razorpayPaymentId,
+      amount: amountInPaise,
+      currency: 'INR',
+      status: 'processed',
+      simulated: true,
+    };
+  }
+
+  if (!isConfigured) {
+    throw new HttpError(
+      503,
+      'Razorpay payment gateway is not configured on the server. Configure RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to process refunds.'
+    );
+  }
+
+  const client = new Razorpay({
+    key_id: keyId,
+    key_secret: keySecret,
+  });
+
+  const refund = await client.payments.refund(razorpayPaymentId, {
+    amount: amountInPaise,
+    notes,
+  });
+
+  return {
+    ...refund,
+    simulated: false,
+  };
+};
+
 const safeHexCompare = (expectedHex, providedHex) => {
   if (!expectedHex || !providedHex || typeof providedHex !== 'string') {
     return false;

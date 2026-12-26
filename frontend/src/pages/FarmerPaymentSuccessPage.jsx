@@ -48,6 +48,7 @@ function FarmerPaymentSuccessPage() {
   const payment = data?.payment;
   const orders = data?.orders || [];
   const isPaid = payment?.status === 'paid';
+  const isRefunded = ['refunded', 'partially_refunded'].includes(payment?.status);
   const isCod = payment?.paymentMethod === 'cod';
 
   const voiceMsg = isPaid
@@ -128,11 +129,25 @@ function FarmerPaymentSuccessPage() {
               </div>
             </div>
 
-            {!isPaid && !isCod && (
+            {!isPaid && !isRefunded && !isCod && (
               <Notification
                 type="warning"
                 message="Your online payment is not yet marked as paid. Please refresh shortly or retry."
               />
+            )}
+
+            {isRefunded && (
+              <div className="rounded-xl border border-purple-200 bg-purple-50 p-4 text-xs text-purple-950">
+                <p className="font-extrabold">
+                  వాపసు సమాచారం • Refund Recorded ({formatPrice(payment.refundedAmount || 0)})
+                </p>
+                {(payment.refunds || []).map((rf, i) => (
+                  <p key={`${rf.refundId}-${i}`} className="mt-1">
+                    {rf.refundId} &bull; {formatPrice(rf.amount)} ({rf.status})
+                    {rf.reason ? ` — ${rf.reason}` : ''}
+                  </p>
+                ))}
+              </div>
             )}
 
             <div className="space-y-3">
@@ -199,6 +214,17 @@ function FarmerPaymentSuccessPage() {
                   className="h-6 w-8 rounded object-cover"
                 />
                 <span>బిల్లులు • Download Invoices</span>
+              </Link>
+              <Link
+                to="/farmer/payments"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-extrabold text-slate-800 hover:bg-slate-50"
+              >
+                <img
+                  src={FARMER_VISUALS.payments.src}
+                  alt={FARMER_VISUALS.payments.alt}
+                  className="h-6 w-8 rounded object-cover"
+                />
+                <span>నా చెల్లింపులు • Payment History</span>
               </Link>
               <Link
                 to="/farmer/orders"

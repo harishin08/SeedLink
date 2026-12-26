@@ -1,0 +1,68 @@
+flowchart TB
+    Farmer["Farmer"]
+    Supplier["Supplier"]
+    Admin["Admin"]
+    Razorpay["Razorpay Test API"]
+    OpenAI["OpenAI API"]
+
+    P1(("1.0 Auth & RBAC"))
+    P2(("2.0 Supplier Verification"))
+    P3(("3.0 Product Management & Moderation"))
+    P4(("4.0 Marketplace, Search & Compare"))
+    P5(("5.0 Cart & Checkout"))
+    P6(("6.0 Orders & Delivery"))
+    P7(("7.0 Payments, Refunds & Invoices"))
+    P8(("8.0 SeedLink AI Assistant"))
+
+    D1[("D1: Users")]
+    D2[("D2: Products")]
+    D3[("D3: Carts")]
+    D4[("D4: Orders & CheckoutSubmissions")]
+    D5[("D5: Deliveries")]
+    D6[("D6: Payments & WebhookEvents")]
+    D7[("D7: Invoices")]
+    D8[("D8: AIConversations")]
+
+    Farmer --> P1
+    Supplier --> P1
+    Admin --> P1
+    P1 <--> D1
+
+    Supplier -- "License upload" --> P2
+    Admin -- "Approve / Reject" --> P2
+    P2 <--> D1
+
+    Supplier -- "CRUD + images + stock" --> P3
+    Admin -- "Approve / Reject" --> P3
+    P3 <--> D2
+
+    Farmer -- "Browse / filter / compare" --> P4
+    P4 <--> D2
+
+    Farmer -- "Add / update / checkout" --> P5
+    P5 <--> D3
+    P5 <--> D2
+    P5 --> D4
+    P5 --> D5
+    P5 --> D6
+
+    Supplier -- "Accept / Reject / Process / Prep" --> P6
+    Admin -- "Assign / Update status" --> P6
+    Farmer -- "Track / Cancel / Confirm" --> P6
+    P6 <--> D4
+    P6 <--> D5
+
+    Farmer -- "Pay / History / PDF" --> P7
+    Admin -- "COD collect / Refund" --> P7
+    P7 <--> Razorpay
+    P7 <--> D6
+    P7 <--> D4
+    P7 <--> D7
+
+    Farmer -- "Telugu / English query" --> P8
+    P8 <--> OpenAI
+    P8 <--> D2
+    P8 <--> D4
+    P8 <--> D5
+    P8 <--> D7
+    P8 <--> D8

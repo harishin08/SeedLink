@@ -7,11 +7,17 @@ function ConfirmModal({
   message,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
+  confirmTone = 'danger',
   loading = false,
   onConfirm,
   onCancel,
 }) {
   if (!open) return null;
+
+  const confirmClasses =
+    confirmTone === 'success'
+      ? 'bg-green-700 hover:bg-green-800'
+      : 'bg-red-600 hover:bg-red-700';
 
   return (
     <div
@@ -39,7 +45,7 @@ function ConfirmModal({
             type="button"
             disabled={loading}
             onClick={onConfirm}
-            className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+            className={`rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 cursor-pointer ${confirmClasses}`}
           >
             {loading ? 'Processing...' : confirmLabel}
           </button>

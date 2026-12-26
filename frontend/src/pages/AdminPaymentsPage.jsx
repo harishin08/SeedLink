@@ -5,7 +5,11 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import Notification from '../components/Notification';
 import Pagination from '../components/Pagination';
 import PaymentStatusBadge from '../components/PaymentStatusBadge';
-import { collectCodPayment, getPaymentHistory } from '../services/api';
+import {
+  collectCodPayment,
+  getPaymentHistory,
+  initiatePaymentRefund,
+} from '../services/api';
 import { formatDate, formatPrice } from '../utils/productHelpers';
 
 const PAYMENT_TABS = [
@@ -14,8 +18,22 @@ const PAYMENT_TABS = [
   { key: 'processing', label: 'Processing' },
   { key: 'paid', label: 'Paid' },
   { key: 'failed', label: 'Failed' },
+  { key: 'partially_refunded', label: 'Partially Refunded' },
   { key: 'refunded', label: 'Refunded' },
 ];
+
+const REFUND_STATUS_STYLES = {
+  created: 'bg-sky-100 text-sky-900 border-sky-200',
+  processed: 'bg-purple-100 text-purple-900 border-purple-200',
+  failed: 'bg-red-100 text-red-900 border-red-200',
+};
+
+const createRefundIdempotencyKey = () => {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return `rfnd-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+};
 
 /**
  * Admin Payments & COD Collection Management Page (/admin/payments).
@@ -41,6 +59,13 @@ function AdminPaymentsPage() {
   const [codTargetOrder, setCodTargetOrder] = useState(null);
   const [codNotes, setCodNotes] = useState('');
   const [collecting, setCollecting] = useState(false);
+
+  const [refundTargetPayment, setRefundTargetPayment] = useState(null);
+  const [refundAmount, setRefundAmount] = useState('');
+  const [refundReason, setRefundReason] = useState('');
+  const [refundIdempotencyKey, setRefundIdempotencyKey] = useState('');
+  const [refundError, setRefundError] = useState('');
+  const [refunding, setRefunding] = useState(false);
 
   const loadPayments = useCallback(async () => {
     setLoading(true);
@@ -95,6 +120,56 @@ function AdminPaymentsPage() {
       });
     } finally {
       setCollecting(false);
+    }
+  };
+
+  const openRefundModal = (pay) => {
+    const remaining = Math.max(
+      0,
+      Number(((pay.amount || 0) - (pay.refundedAmount || 0)).toFixed(2))
+    );
+    setRefundTargetPayment(pay);
+    setRefundAmount(String(remaining));
+    setRefundReason('');
+    setRefundError('');
+    setRefundIdempotencyKey(createRefundIdempotencyKey());
+  };
+
+  const handleSubmitRefund = async (e) => {
+    e.preventDefault();
+    if (!refundTargetPayment || refunding) return;
+    setRefundError('');
+
+    const trimmedReason = refundReason.trim();
+    if (trimmedReason.length < 3) {
+      setRefundError('Please provide a refund reason (at least 3 characters).');
+      return;
+    }
+
+    const parsedAmount = Number(refundAmount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      setRefundError('Please enter a valid positive refund amount.');
+      return;
+    }
+
+    setRefunding(true);
+    setNotification(null);
+    try {
+      const res = await initiatePaymentRefund(refundTargetPayment._id, {
+        amount: parsedAmount,
+        reason: trimmedReason,
+        idempotencyKey: refundIdempotencyKey,
+      });
+      setNotification({ type: 'success', text: res.message });
+      setRefundTargetPayment(null);
+      setRefundAmount('');
+      setRefundReason('');
+      setRefundError('');
+      await loadPayments();
+    } catch (err) {
+      setRefundError(err.message || 'Unable to initiate refund.');
+    } finally {
+      setRefunding(false);
     }
   };
 
@@ -288,8 +363,65 @@ function AdminPaymentsPage() {
                         Paid {formatDate(pay.paidAt)}
                       </p>
                     )}
+                    {Number(pay.refundedAmount || 0) > 0 && (
+                      <p className="mt-0.5 text-xs font-bold text-purple-800">
+                        Refunded: {formatPrice(pay.refundedAmount)}
+                      </p>
+                    )}
+                    {pay.paymentMethod === 'razorpay' &&
+                      ['paid', 'partially_refunded'].includes(pay.status) &&
+                      Number(((pay.amount || 0) - (pay.refundedAmount || 0)).toFixed(2)) > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => openRefundModal(pay)}
+                          className="mt-2 rounded-lg border border-purple-300 bg-purple-50 px-3 py-1.5 text-xs font-semibold text-purple-800 hover:bg-purple-100 cursor-pointer"
+                        >
+                          Issue Refund
+                        </button>
+                      )}
                   </div>
                 </div>
+
+                {/* Refund History */}
+                {pay.refunds?.length > 0 && (
+                  <div className="space-y-2 rounded-xl border border-purple-200 bg-purple-50/40 p-3.5 text-xs">
+                    <p className="font-bold uppercase tracking-wider text-purple-900">
+                      Refund History ({pay.refunds.length})
+                    </p>
+                    <div className="space-y-1.5">
+                      {pay.refunds.map((rf, idx) => (
+                        <div
+                          key={`${rf.refundId}-${idx}`}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-purple-100 bg-white px-3 py-2"
+                        >
+                          <div>
+                            <p className="font-bold text-slate-900">
+                              {rf.refundId} &bull; {formatPrice(rf.amount)}
+                            </p>
+                            {rf.reason && (
+                              <p className="text-slate-600">Reason: {rf.reason}</p>
+                            )}
+                            <p className="text-[11px] text-slate-500">
+                              Initiated {formatDate(rf.createdAt)}
+                              {rf.initiatedBy?.fullName &&
+                                ` by ${rf.initiatedBy.fullName}`}
+                              {rf.processedAt &&
+                                ` • Processed ${formatDate(rf.processedAt)}`}
+                            </p>
+                          </div>
+                          <span
+                            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold capitalize ${
+                              REFUND_STATUS_STYLES[rf.status] ||
+                              REFUND_STATUS_STYLES.created
+                            }`}
+                          >
+                            {rf.status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Linked Supplier Orders */}
                 <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/70">
@@ -405,6 +537,102 @@ function AdminPaymentsPage() {
                   className="rounded-xl bg-green-700 px-4 py-2 text-xs font-semibold text-white hover:bg-green-800 disabled:opacity-60 cursor-pointer"
                 >
                   {collecting ? 'Saving...' : 'Confirm Cash Collected'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Refund Modal */}
+      {refundTargetPayment && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-bold text-slate-900">
+              Issue Refund — {refundTargetPayment.checkoutGroupId}
+            </h3>
+            <p className="mt-1 text-xs text-slate-600">
+              Paid: <strong>{formatPrice(refundTargetPayment.amount)}</strong> &bull;
+              Already Refunded:{' '}
+              <strong>{formatPrice(refundTargetPayment.refundedAmount || 0)}</strong>{' '}
+              &bull; Remaining:{' '}
+              <strong className="text-purple-800">
+                {formatPrice(
+                  Math.max(
+                    0,
+                    (refundTargetPayment.amount || 0) -
+                      (refundTargetPayment.refundedAmount || 0)
+                  )
+                )}
+              </strong>
+            </p>
+
+            <form onSubmit={handleSubmitRefund} className="mt-4 space-y-3">
+              {refundError && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800">
+                  {refundError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Refund Amount (INR) <span className="text-red-600">*</span>
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  max={Math.max(
+                    0.01,
+                    Number(
+                      (
+                        (refundTargetPayment.amount || 0) -
+                        (refundTargetPayment.refundedAmount || 0)
+                      ).toFixed(2)
+                    )
+                  )}
+                  required
+                  value={refundAmount}
+                  onChange={(e) => setRefundAmount(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-purple-600 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Refund Reason <span className="text-red-600">*</span>
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={refundReason}
+                  onChange={(e) => setRefundReason(e.target.value)}
+                  placeholder="e.g., Farmer cancelled pending order after online payment."
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-purple-600 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={refunding}
+                  onClick={() => {
+                    setRefundTargetPayment(null);
+                    setRefundAmount('');
+                    setRefundReason('');
+                  }}
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={refunding}
+                  className="rounded-xl bg-purple-700 px-4 py-2 text-xs font-semibold text-white hover:bg-purple-800 disabled:opacity-60 cursor-pointer"
+                >
+                  {refunding ? 'Processing Refund...' : 'Confirm Refund'}
                 </button>
               </div>
             </form>

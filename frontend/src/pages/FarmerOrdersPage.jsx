@@ -392,7 +392,9 @@ function FarmerOrdersPage() {
 
                         <div className="flex flex-wrap items-center justify-end gap-2.5">
                           {order.paymentMethod === 'razorpay' &&
-                            order.paymentStatus !== 'paid' &&
+                            !['paid', 'refunded', 'partially_refunded'].includes(
+                              order.paymentStatus
+                            ) &&
                             !['cancelled', 'rejected'].includes(order.status) && (
                               <Link
                                 to={`/farmer/payment/${encodeURIComponent(
@@ -421,19 +423,24 @@ function FarmerOrdersPage() {
                             <span>డెలివరీ • Track Delivery</span>
                           </Link>
 
-                          <a
-                            href={getInvoiceDownloadUrl(order._id)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-green-50"
-                          >
-                            <img
-                              src={FARMER_VISUALS.invoices.src}
-                              alt={FARMER_VISUALS.invoices.alt}
-                              className="h-5 w-7 rounded object-cover"
-                            />
-                            <span>బిల్లు • Invoice PDF</span>
-                          </a>
+                          {(!['cancelled', 'rejected'].includes(order.status) ||
+                            ['paid', 'refunded', 'partially_refunded'].includes(
+                              order.paymentStatus
+                            )) && (
+                            <a
+                              href={getInvoiceDownloadUrl(order._id)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-green-50"
+                            >
+                              <img
+                                src={FARMER_VISUALS.invoices.src}
+                                alt={FARMER_VISUALS.invoices.alt}
+                                className="h-5 w-7 rounded object-cover"
+                              />
+                              <span>బిల్లు • Invoice PDF</span>
+                            </a>
+                          )}
 
                           <Link
                             to={`/farmer/orders/${order._id}`}

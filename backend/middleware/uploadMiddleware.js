@@ -53,8 +53,20 @@ const licenseStorage = multer.diskStorage({
   },
 });
 
+const ALLOWED_LICENSE_EXTENSIONS = new Set([
+  '.pdf',
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+]);
+
 const licenseFilter = (_req, file, cb) => {
-  if (!ALLOWED_LICENSE_MIME_TYPES.has(file.mimetype)) {
+  const ext = path.extname(path.basename(file.originalname)).toLowerCase();
+  if (
+    !ALLOWED_LICENSE_MIME_TYPES.has(file.mimetype) ||
+    !ALLOWED_LICENSE_EXTENSIONS.has(ext)
+  ) {
     const err = new Error(
       'Only PDF, JPG, PNG, or WEBP license documents are allowed.'
     );

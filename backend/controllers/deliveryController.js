@@ -469,7 +469,13 @@ export const updateDeliveryStatus = async (req, res, next) => {
       }
 
       const order = await Order.findById(delivery.order).session(session);
-      if (order && ['cancelled', 'rejected'].includes(order.status)) {
+      if (!order) {
+        throw new HttpError(
+          404,
+          'Associated order not found. Cannot update an orphaned delivery record.'
+        );
+      }
+      if (['cancelled', 'rejected'].includes(order.status)) {
         throw new HttpError(
           400,
           `Cannot update delivery for a ${order.status} order.`
@@ -581,11 +587,19 @@ export const updateSupplierShipmentPrep = async (req, res, next) => {
 
     const readyForPickup =
       req.body?.readyForPickup !== undefined ? Boolean(req.body.readyForPickup) : true;
-    const packageCount = Number(req.body?.packageCount || 1);
+    const rawPackageCount =
+      req.body?.packageCount === undefined ? 1 : req.body.packageCount;
+    let packageCount = null;
+    if (typeof rawPackageCount === 'number') {
+      packageCount = Number.isSafeInteger(rawPackageCount) ? rawPackageCount : null;
+    } else if (typeof rawPackageCount === 'string' && rawPackageCount.trim() !== '') {
+      const parsed = Number(rawPackageCount.trim());
+      packageCount = Number.isSafeInteger(parsed) ? parsed : null;
+    }
     const weightNote = sanitizeString(req.body?.weightNote);
     const dispatchNotes = sanitizeString(req.body?.dispatchNotes);
 
-    if (!Number.isInteger(packageCount) || packageCount < 1 || packageCount > 1000) {
+    if (packageCount === null || packageCount < 1 || packageCount > 1000) {
       return res.status(400).json({
         success: false,
         message: 'Package count must be a whole number between 1 and 1000.',
@@ -608,7 +622,13 @@ export const updateSupplierShipmentPrep = async (req, res, next) => {
     }
 
     const order = await Order.findById(delivery.order);
-    if (!order || ['cancelled', 'rejected', 'pending'].includes(order.status)) {
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: 'Associated order not found for this delivery record.',
+      });
+    }
+    if (['cancelled', 'rejected', 'pending'].includes(order.status)) {
       return res.status(400).json({
         success: false,
         message:

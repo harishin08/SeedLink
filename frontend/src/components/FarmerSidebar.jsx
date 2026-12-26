@@ -61,6 +61,13 @@ const SIDEBAR_ITEMS = [
     visual: FARMER_VISUALS.myOrders,
   },
   {
+    labelTe: 'నా చెల్లింపులు',
+    labelEn: 'Payment History',
+    to: '/farmer/payments',
+    end: true,
+    visual: FARMER_VISUALS.payments,
+  },
+  {
     labelTe: 'డెలివరీ ట్రాకింగ్',
     labelEn: 'Delivery Tracking',
     to: '/farmer/deliveries',

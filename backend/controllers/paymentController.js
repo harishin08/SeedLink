@@ -11,6 +11,7 @@ import {
 } from '../utils/orderUtils.js';
 import {
   createGatewayOrder,
+  createGatewayRefund,
   getRazorpayConfig,
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
@@ -18,6 +19,27 @@ import {
 import { sanitizeString } from '../utils/validationUtils.js';
 
 const ACTIVE_ORDER_EXCLUDED_STATUSES = ['cancelled', 'rejected'];
+const SETTLED_PAYMENT_STATUSES = ['paid', 'refunded', 'partially_refunded'];
+const REFUND_LOCK_TTL_MS = 2 * 60 * 1000;
+
+const recomputeRefundTotals = (payment) => {
+  const activeRefunds = (payment.refunds || []).filter((r) => r.status !== 'failed');
+  const totalPaise = activeRefunds.reduce(
+    (sum, r) => sum + Number(r.amountInPaise || Math.round(Number(r.amount || 0) * 100)),
+    0
+  );
+  const refundedAmount = roundCurrency(totalPaise / 100);
+  payment.refundedAmount = refundedAmount;
+
+  if (refundedAmount <= 0) {
+    payment.status = 'paid';
+  } else if (totalPaise >= Number(payment.amountInPaise || 0)) {
+    payment.status = 'refunded';
+  } else {
+    payment.status = 'partially_refunded';
+  }
+  return payment.status;
+};
 
 const computeTrustedCheckoutTotal = (orders) => {
   const total = orders.reduce(
@@ -71,7 +93,7 @@ export const createRazorpayPaymentOrder = async (req, res, next) => {
     }
 
     const existingPayment = await Payment.findOne({ checkoutGroupId });
-    if (existingPayment?.status === 'paid') {
+    if (SETTLED_PAYMENT_STATUSES.includes(existingPayment?.status)) {
       return res.status(409).json({
         success: false,
         message: 'Payment has already been completed for this checkout.',
@@ -104,7 +126,7 @@ export const createRazorpayPaymentOrder = async (req, res, next) => {
     const payment = await runInTransaction(async (session) => {
       const now = new Date();
       let payDoc = await Payment.findOne({ checkoutGroupId }).session(session);
-      if (payDoc?.status === 'paid') {
+      if (SETTLED_PAYMENT_STATUSES.includes(payDoc?.status)) {
         throw new HttpError(
           409,
           'Payment has already been completed for this checkout.'
@@ -237,6 +259,13 @@ export const verifyRazorpayPayment = async (req, res, next) => {
       });
     }
 
+    if (['refunded', 'partially_refunded'].includes(existing.status)) {
+      return res.status(409).json({
+        success: false,
+        message: 'This checkout has already been paid and refunded.',
+      });
+    }
+
     if (existing.status === 'paid') {
       if (existing.razorpayPaymentId === razorpayPaymentId) {
         return res.status(200).json({
@@ -299,6 +328,9 @@ export const verifyRazorpayPayment = async (req, res, next) => {
 
     const updatedPayment = await runInTransaction(async (session) => {
       const payDoc = await Payment.findById(existing._id).session(session);
+      if (['refunded', 'partially_refunded'].includes(payDoc.status)) {
+        throw new HttpError(409, 'Payment has already been completed and refunded.');
+      }
       if (payDoc.status === 'paid') {
         if (payDoc.razorpayPaymentId === razorpayPaymentId) {
           return payDoc;
@@ -411,10 +443,10 @@ export const recordRazorpayFailure = async (req, res, next) => {
       });
     }
 
-    if (payment.status === 'paid') {
+    if (SETTLED_PAYMENT_STATUSES.includes(payment.status)) {
       return res.status(409).json({
         success: false,
-        message: 'Cannot mark an already paid payment as failed.',
+        message: 'Cannot mark an already paid or refunded payment as failed.',
       });
     }
 
@@ -490,7 +522,7 @@ export const selectCashOnDelivery = async (req, res, next) => {
       const trustedAmount = computeTrustedCheckoutTotal(activeOrders);
       let payDoc = await Payment.findOne({ checkoutGroupId }).session(session);
 
-      if (payDoc?.status === 'paid') {
+      if (SETTLED_PAYMENT_STATUSES.includes(payDoc?.status)) {
         throw new HttpError(409, 'This checkout has already been paid.');
       }
 
@@ -925,37 +957,111 @@ export const handleRazorpayWebhook = async (req, res, next) => {
         }
       } else if (
         eventType === 'refund.created' ||
-        eventType === 'refund.processed'
+        eventType === 'refund.processed' ||
+        eventType === 'refund.failed'
       ) {
+        const refundId = sanitizeString(refundEntity?.id);
         const refundedPaise = Number(refundEntity?.amount || 0);
-        if (refundedPaise > 0) {
-          const nextRefunded = roundCurrency(
-            (payment.refundedAmount || 0) + refundedPaise / 100
-          );
-          payment.refundedAmount = nextRefunded;
-          const nextStatus =
-            nextRefunded >= payment.amount ? 'refunded' : 'partially_refunded';
-          payment.status = nextStatus;
-          payment.statusHistory.push({
-            status: nextStatus,
-            actorRole: 'webhook',
-            transactionRef: refundEntity?.id || razorpayPaymentId,
-            note: `Refund of ₹${roundCurrency(refundedPaise / 100)} (${eventType}).`,
-            timestamp: now,
-          });
-          await payment.save({ session });
+        const refundReason = sanitizeString(refundEntity?.notes?.reason);
 
-          await Order.updateMany(
-            { checkoutGroupId: payment.checkoutGroupId },
-            { $set: { paymentStatus: nextStatus } },
-            { session }
+        if (refundId && (refundedPaise > 0 || eventType === 'refund.failed')) {
+          const existingIndex = (payment.refunds || []).findIndex(
+            (r) => r.refundId === refundId
           );
 
-          await Invoice.updateMany(
-            { checkoutGroupId: payment.checkoutGroupId },
-            { $set: { paymentStatus: nextStatus } },
-            { session }
-          );
+          if (eventType === 'refund.failed') {
+            const failNote =
+              sanitizeString(refundEntity?.failure_reason) ||
+              'Refund failed at Razorpay gateway.';
+            if (existingIndex >= 0) {
+              payment.refunds[existingIndex].status = 'failed';
+              payment.refunds[existingIndex].failureReason = failNote;
+            } else if (refundedPaise > 0) {
+              payment.refunds.push({
+                refundId,
+                amount: roundCurrency(refundedPaise / 100),
+                amountInPaise: refundedPaise,
+                reason: refundReason || 'Refund recorded via Razorpay webhook',
+                status: 'failed',
+                failureReason: failNote,
+                createdAt: now,
+              });
+            }
+            const nextStatus = recomputeRefundTotals(payment);
+            payment.statusHistory.push({
+              status: nextStatus,
+              actorRole: 'webhook',
+              transactionRef: refundId,
+              note: `Refund ${refundId} failed: ${failNote}`,
+              timestamp: now,
+            });
+            await payment.save({ session });
+
+            await Order.updateMany(
+              { checkoutGroupId: payment.checkoutGroupId },
+              { $set: { paymentStatus: nextStatus } },
+              { session }
+            );
+            await Invoice.updateMany(
+              { checkoutGroupId: payment.checkoutGroupId },
+              { $set: { paymentStatus: nextStatus } },
+              { session }
+            );
+          } else {
+            const nextRefundStatus =
+              eventType === 'refund.processed' ? 'processed' : 'created';
+            let shouldPersist = false;
+
+            if (existingIndex >= 0) {
+              const entry = payment.refunds[existingIndex];
+              if (
+                entry.status !== 'failed' &&
+                nextRefundStatus === 'processed' &&
+                entry.status !== 'processed'
+              ) {
+                entry.status = 'processed';
+                entry.processedAt = now;
+                shouldPersist = true;
+              }
+            } else if (refundedPaise > 0) {
+              payment.refunds.push({
+                refundId,
+                amount: roundCurrency(refundedPaise / 100),
+                amountInPaise: refundedPaise,
+                reason: refundReason || 'Refund recorded via Razorpay webhook',
+                status: nextRefundStatus,
+                createdAt: now,
+                processedAt: nextRefundStatus === 'processed' ? now : null,
+              });
+              shouldPersist = true;
+            }
+
+            if (shouldPersist) {
+              const nextStatus = recomputeRefundTotals(payment);
+              payment.statusHistory.push({
+                status: nextStatus,
+                actorRole: 'webhook',
+                transactionRef: refundId,
+                note: `Refund ${refundId} of ₹${roundCurrency(
+                  refundedPaise / 100
+                )} (${eventType}).`,
+                timestamp: now,
+              });
+              await payment.save({ session });
+
+              await Order.updateMany(
+                { checkoutGroupId: payment.checkoutGroupId },
+                { $set: { paymentStatus: nextStatus } },
+                { session }
+              );
+
+              await Invoice.updateMany(
+                { checkoutGroupId: payment.checkoutGroupId },
+                { $set: { paymentStatus: nextStatus } },
+                { session }
+              );
+            }
+          }
         }
       }
 
@@ -976,6 +1082,273 @@ export const handleRazorpayWebhook = async (req, res, next) => {
           ...(err.details || {}),
         });
       }
+      return res.status(err.statusCode).json({
+        success: false,
+        message: err.message,
+      });
+    }
+    return next(err);
+  }
+};
+
+/**
+ * @desc    Admin initiates a full or partial Razorpay refund for a paid online payment
+ * @route   POST /api/payments/:paymentId/refund
+ * @access  Private (Admin)
+ */
+export const initiatePaymentRefund = async (req, res, next) => {
+  const { paymentId } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(paymentId)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid payment ID format.',
+    });
+  }
+
+  const reason = sanitizeString(req.body?.reason);
+  if (reason.length < 3 || reason.length > 500) {
+    return res.status(400).json({
+      success: false,
+      message: 'A refund reason between 3 and 500 characters is required.',
+    });
+  }
+
+  const rawIdempotencyKey =
+    req.body?.idempotencyKey || req.headers['x-idempotency-key'] || '';
+  const idempotencyKey = sanitizeString(String(rawIdempotencyKey));
+  if (idempotencyKey.length > 128) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid idempotency key.',
+    });
+  }
+
+  const rawAmount = req.body?.amount;
+  const hasExplicitAmount =
+    rawAmount !== undefined && rawAmount !== null && String(rawAmount).trim() !== '';
+  let requestedAmount = null;
+
+  if (hasExplicitAmount) {
+    if (typeof rawAmount === 'boolean' || Array.isArray(rawAmount)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Refund amount must be a valid positive number.',
+      });
+    }
+    const num = Number(rawAmount);
+    if (!Number.isFinite(num) || num <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Refund amount must be greater than zero.',
+      });
+    }
+    requestedAmount = roundCurrency(num);
+    if (requestedAmount <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Refund amount must be at least ₹0.01.',
+      });
+    }
+  }
+
+  let lockAcquired = false;
+
+  try {
+    const existing = await Payment.findById(paymentId);
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: 'Payment record not found.',
+      });
+    }
+
+    if (existing.paymentMethod !== 'razorpay' || !existing.razorpayPaymentId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Gateway refunds can only be issued for paid Razorpay transactions.',
+      });
+    }
+
+    if (existing.status === 'refunded') {
+      return res.status(409).json({
+        success: false,
+        message: 'This payment has already been fully refunded.',
+      });
+    }
+
+    if (!['paid', 'partially_refunded'].includes(existing.status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot refund a payment with status '${existing.status}'.`,
+      });
+    }
+
+    if (
+      idempotencyKey &&
+      (existing.refunds || []).some(
+        (r) => r.idempotencyKey === idempotencyKey && r.status !== 'failed'
+      )
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: 'Duplicate refund request detected for this idempotency key.',
+      });
+    }
+
+    const totalPaise = Number(existing.amountInPaise || Math.round(existing.amount * 100));
+    const alreadyRefundedPaise = (existing.refunds || [])
+      .filter((r) => r.status !== 'failed')
+      .reduce(
+        (sum, r) => sum + Number(r.amountInPaise || Math.round(Number(r.amount || 0) * 100)),
+        0
+      );
+    const remainingPaise = Math.max(0, totalPaise - alreadyRefundedPaise);
+
+    if (remainingPaise <= 0) {
+      return res.status(409).json({
+        success: false,
+        message: 'No refundable balance remains on this payment.',
+      });
+    }
+
+    const refundPaise = hasExplicitAmount
+      ? Math.round(requestedAmount * 100)
+      : remainingPaise;
+
+    if (refundPaise > remainingPaise) {
+      return res.status(400).json({
+        success: false,
+        message: `Requested refund exceeds remaining refundable balance of ₹${roundCurrency(
+          remainingPaise / 100
+        )}.`,
+      });
+    }
+
+    const refundAmount = roundCurrency(refundPaise / 100);
+    const now = new Date();
+    const expiredLockCutoff = new Date(now.getTime() - REFUND_LOCK_TTL_MS);
+
+    const lockedPayment = await Payment.findOneAndUpdate(
+      {
+        _id: existing._id,
+        status: { $in: ['paid', 'partially_refunded'] },
+        $or: [{ refundLockAt: null }, { refundLockAt: { $lt: expiredLockCutoff } }],
+      },
+      { $set: { refundLockAt: now } },
+      { new: true }
+    );
+
+    if (!lockedPayment) {
+      return res.status(409).json({
+        success: false,
+        message: 'Another refund operation is currently in progress for this payment.',
+      });
+    }
+    lockAcquired = true;
+
+    const gatewayRefund = await createGatewayRefund({
+      razorpayPaymentId: lockedPayment.razorpayPaymentId,
+      amountInPaise: refundPaise,
+      notes: {
+        checkoutGroupId: lockedPayment.checkoutGroupId,
+        paymentId: lockedPayment._id.toString(),
+        reason,
+      },
+    });
+
+    const updatedPayment = await runInTransaction(async (session) => {
+      const payDoc = await Payment.findById(lockedPayment._id).session(session);
+      if (!payDoc) {
+        throw new HttpError(404, 'Payment record not found.');
+      }
+
+      if (
+        idempotencyKey &&
+        (payDoc.refunds || []).some(
+          (r) => r.idempotencyKey === idempotencyKey && r.status !== 'failed'
+        )
+      ) {
+        throw new HttpError(409, 'Duplicate refund request detected.');
+      }
+
+      const refundStatus =
+        gatewayRefund.status === 'processed'
+          ? 'processed'
+          : gatewayRefund.status === 'failed'
+          ? 'failed'
+          : 'created';
+
+      const eventNow = new Date();
+      const duplicateId = (payDoc.refunds || []).some(
+        (r) => r.refundId === gatewayRefund.id
+      );
+
+      if (!duplicateId) {
+        payDoc.refunds.push({
+          refundId: gatewayRefund.id,
+          idempotencyKey,
+          amount: refundAmount,
+          amountInPaise: refundPaise,
+          reason,
+          status: refundStatus,
+          initiatedBy: req.user._id,
+          createdAt: eventNow,
+          processedAt: refundStatus === 'processed' ? eventNow : null,
+        });
+      }
+
+      payDoc.refundLockAt = null;
+      const nextStatus = recomputeRefundTotals(payDoc);
+
+      payDoc.statusHistory.push({
+        status: nextStatus,
+        actor: req.user._id,
+        actorRole: 'admin',
+        transactionRef: gatewayRefund.id,
+        note: `Admin initiated refund ${gatewayRefund.id} of ₹${refundAmount}. Reason: ${reason}`,
+        timestamp: eventNow,
+      });
+
+      await payDoc.save({ session });
+
+      await Order.updateMany(
+        { checkoutGroupId: payDoc.checkoutGroupId },
+        { $set: { paymentStatus: nextStatus } },
+        { session }
+      );
+
+      await Invoice.updateMany(
+        { checkoutGroupId: payDoc.checkoutGroupId },
+        { $set: { paymentStatus: nextStatus } },
+        { session }
+      );
+
+      return payDoc;
+    });
+
+    lockAcquired = false;
+
+    const populated = await Payment.findById(updatedPayment._id)
+      .populate('farmer', 'fullName email mobileNumber')
+      .populate(
+        'orders',
+        'orderNumber status orderTotal deliveryCharges paymentMethod paymentStatus supplierSnapshot codCollection'
+      )
+      .populate('refunds.initiatedBy', 'fullName email');
+
+    return res.status(200).json({
+      success: true,
+      message: `Refund of ₹${refundAmount} initiated (${gatewayRefund.id}).`,
+      payment: populated,
+    });
+  } catch (err) {
+    if (lockAcquired) {
+      await Payment.updateOne(
+        { _id: paymentId },
+        { $set: { refundLockAt: null } }
+      ).catch(() => {});
+    }
+    if (err instanceof HttpError) {
       return res.status(err.statusCode).json({
         success: false,
         message: err.message,
@@ -1011,6 +1384,7 @@ export const getPaymentHistory = async (req, res, next) => {
         { checkoutGroupId: regex },
         { razorpayOrderId: regex },
         { razorpayPaymentId: regex },
+        { 'refunds.refundId': regex },
       ];
     }
 
@@ -1023,16 +1397,22 @@ export const getPaymentHistory = async (req, res, next) => {
         ? { farmer: new mongoose.Types.ObjectId(req.user._id) }
         : {};
 
+    let paymentsQuery = Payment.find(query)
+      .populate('farmer', 'fullName email mobileNumber')
+      .populate(
+        'orders',
+        'orderNumber status orderTotal deliveryCharges paymentMethod paymentStatus supplierSnapshot codCollection'
+      )
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
+
+    if (req.user.role === 'admin') {
+      paymentsQuery = paymentsQuery.populate('refunds.initiatedBy', 'fullName email');
+    }
+
     const [payments, total, buckets] = await Promise.all([
-      Payment.find(query)
-        .populate('farmer', 'fullName email mobileNumber')
-        .populate(
-          'orders',
-          'orderNumber status orderTotal deliveryCharges paymentMethod paymentStatus supplierSnapshot codCollection'
-        )
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit),
+      paymentsQuery,
       Payment.countDocuments(query),
       Payment.aggregate([
         { $match: matchStage },
@@ -1117,9 +1497,15 @@ export const getPaymentByCheckoutGroup = async (req, res, next) => {
       });
     }
 
-    let payment = await Payment.findOne({ checkoutGroupId })
+    let paymentQuery = Payment.findOne({ checkoutGroupId })
       .populate('farmer', 'fullName email mobileNumber')
       .populate('codCollections.collectedBy', 'fullName email');
+
+    if (req.user.role === 'admin') {
+      paymentQuery = paymentQuery.populate('refunds.initiatedBy', 'fullName email');
+    }
+
+    let payment = await paymentQuery;
 
     const activeOrders = orders.filter(
       (o) => !ACTIVE_ORDER_EXCLUDED_STATUSES.includes(o.status)

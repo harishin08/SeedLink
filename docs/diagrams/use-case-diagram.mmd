@@ -1,0 +1,60 @@
+flowchart LR
+    Farmer(["Farmer"])
+    Supplier(["Supplier"])
+    Admin(["Admin"])
+    Razorpay(["Razorpay Test Gateway"])
+    OpenAI(["OpenAI API"])
+
+    subgraph SeedLink["SeedLink Verified Seeds & Fertilizer Platform"]
+        UC_Auth("Register / Login / Logout / Reset Password")
+        UC_Browse("Browse, Search & Filter Approved Products")
+        UC_Compare("Compare Products by Normalized Unit Price")
+        UC_Cart("Manage Persistent Shopping Cart")
+        UC_Checkout("Place Multi-Supplier Order (COD / Razorpay)")
+        UC_Cancel("Cancel Pending Order")
+        UC_Pay("Pay Online / View Payment History")
+        UC_Track("Track Delivery & Confirm Receipt")
+        UC_Invoice("Preview & Download PDF Invoice")
+        UC_AI("Ask SeedLink AI (Telugu / English / Voice)")
+
+        UC_SupProf("Manage Supplier Profile")
+        UC_SupProd("Add, Edit, Delete Products & Update Stock")
+        UC_SupOrder("Accept, Reject, Process & Complete Orders")
+        UC_SupShip("Prepare Shipment Details")
+
+        UC_AdmStats("View Platform Stats & Monitor Orders")
+        UC_AdmSup("Approve or Reject Suppliers")
+        UC_AdmProd("Moderate Products (Approve / Reject)")
+        UC_AdmPay("Record COD Collection & Issue Refunds")
+        UC_AdmDel("Assign Partner & Update Delivery Status")
+    end
+
+    Farmer --> UC_Auth
+    Farmer --> UC_Browse
+    Farmer --> UC_Compare
+    Farmer --> UC_Cart
+    Farmer --> UC_Checkout
+    Farmer --> UC_Cancel
+    Farmer --> UC_Pay
+    Farmer --> UC_Track
+    Farmer --> UC_Invoice
+    Farmer --> UC_AI
+
+    Supplier --> UC_Auth
+    Supplier --> UC_SupProf
+    Supplier --> UC_SupProd
+    Supplier --> UC_SupOrder
+    Supplier --> UC_SupShip
+    Supplier --> UC_Invoice
+
+    Admin --> UC_Auth
+    Admin --> UC_AdmStats
+    Admin --> UC_AdmSup
+    Admin --> UC_AdmProd
+    Admin --> UC_AdmPay
+    Admin --> UC_AdmDel
+    Admin --> UC_Invoice
+
+    UC_Pay <--> Razorpay
+    UC_AdmPay <--> Razorpay
+    UC_AI <--> OpenAI

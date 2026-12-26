@@ -4,6 +4,7 @@ import {
   createRazorpayPaymentOrder,
   getPaymentByCheckoutGroup,
   getPaymentHistory,
+  initiatePaymentRefund,
   recordRazorpayFailure,
   selectCashOnDelivery,
   verifyRazorpayPayment,
@@ -24,8 +25,9 @@ router.post('/verify', authorizeRoles('farmer'), verifyRazorpayPayment);
 router.post('/failure', authorizeRoles('farmer'), recordRazorpayFailure);
 router.post('/cod/select', authorizeRoles('farmer'), selectCashOnDelivery);
 
-// Admin COD collection confirmation
+// Admin COD collection & refund initiation
 router.post('/cod/collect', authorizeRoles('admin'), collectCodPayment);
+router.post('/:paymentId/refund', authorizeRoles('admin'), initiatePaymentRefund);
 
 // Shared authenticated reads (static /history before /:checkoutGroupId)
 router.get('/history', authorizeRoles('farmer', 'admin'), getPaymentHistory);

@@ -349,6 +349,13 @@ export async function collectCodPayment(payload) {
   });
 }
 
+export async function initiatePaymentRefund(paymentId, payload) {
+  return apiRequest(`/payments/${paymentId}/refund`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function getPaymentHistory(params = {}) {
   return apiRequest(`/payments/history${buildQueryString(params)}`, {
     method: 'GET',

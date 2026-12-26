@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import Product, { PRODUCT_CATEGORIES } from '../models/Product.js';
+import { getEffectiveUnitPrice } from '../utils/orderUtils.js';
 
 const SUPPLIER_PUBLIC_FIELDS = 'supplierDetails.businessName state district';
 
@@ -64,7 +65,7 @@ const getRoleVisibilityFilter = (user) => {
  */
 const computeUnitComparison = (product) => {
   const size = Number(product.packageSize);
-  const price = Number(product.price);
+  const price = getEffectiveUnitPrice(product);
   if (!size || size <= 0 || Number.isNaN(price)) {
     return {
       comparableByUnit: false,
@@ -578,6 +579,10 @@ export const compareProducts = async (req, res, next) => {
         subCategory: sanitizedItem.subCategory,
         comparableGroup: sanitizedItem.comparableGroup,
         price: sanitizedItem.price,
+        discountPrice: sanitizedItem.discountPrice ?? null,
+        effectivePrice: unitInfo.pricePerCommonUnit !== null
+          ? getEffectiveUnitPrice(sanitizedItem)
+          : sanitizedItem.price,
         packageSize: sanitizedItem.packageSize,
         unit: sanitizedItem.unit,
         stockQuantity: sanitizedItem.stockQuantity,

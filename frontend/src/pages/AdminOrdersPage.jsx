@@ -533,14 +533,21 @@ function AdminOrdersPage() {
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold text-slate-900">
                       <span>Order Total</span>
                       <div className="flex items-center gap-3">
-                        <a
-                          href={getInvoiceDownloadUrl(selectedOrder._id)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="rounded-lg border border-green-700 px-3 py-1.5 text-xs font-semibold text-green-700 hover:bg-green-50"
-                        >
-                          Download Invoice PDF
-                        </a>
+                        {(!['cancelled', 'rejected'].includes(
+                          selectedOrder.status
+                        ) ||
+                          ['paid', 'refunded', 'partially_refunded'].includes(
+                            selectedOrder.paymentStatus
+                          )) && (
+                          <a
+                            href={getInvoiceDownloadUrl(selectedOrder._id)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded-lg border border-green-700 px-3 py-1.5 text-xs font-semibold text-green-700 hover:bg-green-50"
+                          >
+                            Download Invoice PDF
+                          </a>
+                        )}
                         <span className="text-green-800">
                           {formatPrice(selectedOrder.orderTotal)}
                         </span>

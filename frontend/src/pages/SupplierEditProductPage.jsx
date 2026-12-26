@@ -4,6 +4,7 @@ import SupplierLayout from '../components/SupplierLayout';
 import EditProductForm from '../components/EditProductForm';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Notification from '../components/Notification';
+import { useAuth } from '../context/AuthContext';
 import {
   getSupplierProductById,
   updateSupplierProduct,
@@ -15,6 +16,8 @@ import {
 function SupplierEditProductPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isApproved = user?.supplierDetails?.approvalStatus === 'approved';
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -80,7 +83,14 @@ function SupplierEditProductPage() {
           </Link>
         </div>
 
-        {loading ? (
+        {!isApproved ? (
+          <Notification
+            type="warning"
+            message={`Your supplier account is currently "${
+              user?.supplierDetails?.approvalStatus || 'pending'
+            }". You cannot edit products until an administrator approves your business account.`}
+          />
+        ) : loading ? (
           <div className="flex justify-center rounded-2xl border border-green-100 bg-white p-10">
             <LoadingSpinner label="Loading product details..." />
           </div>

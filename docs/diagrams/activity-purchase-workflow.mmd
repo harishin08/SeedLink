@@ -1,0 +1,25 @@
+flowchart TD
+    Start(["Start: Farmer Logged In"]) --> Browse["Browse / Search Approved Products"]
+    Browse --> Compare{"Compare Prices?"}
+    Compare -- Yes --> UnitCmp["View Normalized Price per kg / L"]
+    UnitCmp --> AddCart["Add Product to Cart"]
+    Compare -- No --> AddCart
+    AddCart --> CartValid{"Stock & Availability Valid?"}
+    CartValid -- No --> FixCart["Adjust Quantity or Remove Item"]
+    FixCart --> CartValid
+    CartValid -- Yes --> Address["Enter Delivery Address & Choose Payment"]
+    Address --> PlaceOrder["Submit Checkout (with idempotencyKey)"]
+    PlaceOrder --> Txn["MongoDB Transaction: Decrement Stock, Split Orders, Create Payment & Deliveries, Clear Cart"]
+    Txn --> Method{"Payment Method?"}
+    Method -- COD --> ConfirmCOD["Order Confirmed (Payment Pending)"]
+    Method -- Razorpay --> OpenRzp["Open Razorpay Test Mode Checkout"]
+    OpenRzp --> PayResult{"Payment Outcome?"}
+    PayResult -- Paid & Valid HMAC --> Paid["Payment, Orders & Invoices Marked Paid"]
+    PayResult -- Cancelled / Failed --> RetryChoice{"Retry or Switch to COD?"}
+    RetryChoice -- Retry Online --> OpenRzp
+    RetryChoice -- Switch COD --> ConfirmCOD
+    ConfirmCOD --> Track["Supplier Accepts & Admin Assigns Delivery"]
+    Paid --> Track
+    Track --> Delivered["Delivered & Order Completed"]
+    Delivered --> Invoice["Preview / Download PDF Invoice"]
+    Invoice --> End(["End"])

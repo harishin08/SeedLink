@@ -60,21 +60,15 @@ export const chatWithAI = async (req, res, next) => {
     let conversation = null;
 
     if (conversationId) {
+      if (conversationId.length > 100) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid conversation ID length.',
+        });
+      }
       conversation = await AIConversation.findOne({
         userId: req.user._id,
         conversationId,
-      });
-    }
-
-    if (!conversation) {
-      if (!conversationId) {
-        conversationId = `ai-${crypto.randomBytes(6).toString('hex')}`;
-      }
-      conversation = await AIConversation.create({
-        userId: req.user._id,
-        conversationId,
-        language: requestedLanguage,
-        messages: [],
       });
     }
 
@@ -82,8 +76,20 @@ export const chatWithAI = async (req, res, next) => {
       user: req.user,
       message,
       preferredLanguage: effectiveLanguage,
-      historyMessages: conversation.messages || [],
+      historyMessages: conversation?.messages || [],
     });
+
+    if (!conversation) {
+      if (!conversationId) {
+        conversationId = `ai-${crypto.randomBytes(6).toString('hex')}`;
+      }
+      conversation = new AIConversation({
+        userId: req.user._id,
+        conversationId,
+        language: requestedLanguage,
+        messages: [],
+      });
+    }
 
     const userMsg = {
       role: 'user',

@@ -102,7 +102,9 @@ function SupplierShipmentUpdatePage() {
   }
 
   const addr = delivery.order?.deliveryAddress || {};
+  const isOrderMissing = !delivery.order?._id;
   const canPrep =
+    !isOrderMissing &&
     !['cancelled', 'rejected', 'pending'].includes(delivery.order?.status) &&
     !['delivered', 'returned'].includes(delivery.status);
 
@@ -168,7 +170,9 @@ function SupplierShipmentUpdatePage() {
 
           {!canPrep ? (
             <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-              {delivery.order?.status === 'pending'
+              {isOrderMissing
+                ? 'Shipment preparation is locked because the associated order record is no longer available.'
+                : delivery.order?.status === 'pending'
                 ? 'Please accept the order on the Orders page before marking it ready for pickup.'
                 : `Shipment preparation is locked because order status is '${delivery.order?.status}' and delivery status is '${delivery.status}'.`}
             </div>
